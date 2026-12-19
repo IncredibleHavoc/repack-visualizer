@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#284d6b">
+  <meta name="description" content="Repack packout visualization. Search a SKU or scan a barcode to view the packing plan.">
+  <title>Repack | Packout Viewer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">▣</span><span>REPACK <span class="brand-sub">PACKOUT</span></span></div>
+      <div class="header-right"><span class="connection-indicator" aria-hidden="true"></span><span>PACKING VISUALIZER</span></div>
+    </header>
+    <main>
+      <section class="search-bar" aria-label="Find an item">
+        <form id="search-form" class="search-form" autocomplete="off">
+          <label for="sku-input">SKU</label>
+          <input id="sku-input" type="search" inputmode="numeric" enterkeyhint="search" placeholder="Enter or scan SKU" aria-label="SKU" maxlength="32" autofocus>
+          <button type="submit" class="primary-button">View packout</button>
+        </form>
+        <button id="scan-button" type="button" class="scan-button" aria-label="Scan barcode with camera" title="Scan barcode">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16M7 9v6m3-6v6m4-6v6m3-6v6" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>
+          <span>Scan</span>
+        </button>
+      </section>
+      <div id="notice" class="notice" role="status" aria-live="polite">Loading approved packout data…</div>
+      <section id="viewer" class="viewer hidden" aria-label="Packout result">
+        <div class="box-choices" role="group" aria-label="Choose box type">
+          <button class="box-choice" type="button" data-box="X"><strong>X</strong><span class="choice-qty">—</span></button>
+          <button class="box-choice" type="button" data-box="R"><strong>R</strong><span class="choice-qty">—</span></button>
+          <button class="box-choice" type="button" data-box="Z"><strong>Z</strong><span class="choice-qty">—</span></button>
+        </div>
+        <section class="sheet" id="packout-sheet" aria-label="Four-view packing visualization">
+          <div class="sheet-head">
+            <h1 id="pack-title">SKU –</h1>
+            <div class="sheet-metadata"><div id="item-dims"></div><div id="box-dims"></div></div>
+            <strong id="ip-count">— IPs</strong>
+          </div>
+          <div class="views">
+            <div class="view" id="top-panel"><div class="view-heading">TOP</div><canvas id="top-canvas" aria-label="Top-down view of packout"></canvas></div>
+            <div class="view iso-view" id="iso-panel"><div class="view-heading">ISOMETRIC <span class="view-hint">drag to rotate · scroll to zoom</span></div><canvas id="iso-canvas" aria-label="Rotatable three-dimensional view of packout"></canvas><button id="reset-view" type="button" class="reset-view" title="Reset 3D rotation">Reset view</button></div>
+            <div class="view" id="front-panel"><div class="view-heading">FRONT</div><canvas id="front-canvas" aria-label="Front view of packout"></canvas></div>
+            <div class="view" id="side-panel"><div class="view-heading">SIDE</div><canvas id="side-canvas" aria-label="Side view of packout"></canvas></div>
+          </div>
+          <footer class="sheet-footer"><div class="legend" id="legend"></div><button type="button" id="full-screen" class="full-screen">Full screen <span aria-hidden="true">⛶</span></button></footer>
+        </section>
+      </section>
+    </main>
+    <footer class="page-footer">PACKOUT VIEWER · READ ONLY</footer>
+  </div>
+  <dialog id="scanner-modal" aria-label="Scan product barcode">
+    <div class="scanner-head"><strong>Scan barcode</strong><button type="button" id="scanner-close" aria-label="Close barcode scanner">×</button></div>
+    <video id="scanner-video" playsinline muted autoplay></video>
+    <div class="scanner-target" aria-hidden="true"></div>
+    <p id="scanner-note">Point your camera at a barcode. Camera permission is required.</p>
+  </dialog>
+  <script src="app.js" defer></script>
+</body>
+</html>
