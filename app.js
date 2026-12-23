@@ -81,11 +81,72 @@ $('iso-canvas').addEventListener('pointerdown',e=>{dragging=true;lastPoint=[e.cl
 $('iso-canvas').addEventListener('pointermove',e=>{if(!dragging||!lastPoint)return;yaw+=(e.clientX-lastPoint[0])*.009;pitch=Math.max(.12,Math.min(1.45,pitch+(e.clientY-lastPoint[1])*.007));lastPoint=[e.clientX,e.clientY];scheduleRedraw()});
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])$('iso-canvas').addEventListener(evt,()=>{dragging=false;lastPoint=null});
 $('iso-canvas').addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(2.8,Math.max(.55,zoom*(e.deltaY>0?.9:1.1)));scheduleRedraw()},{passive:false});
-let scannerStream=null,barcodeDetector=null,scanFrame=0,scanning=false,scannerInterval=null;
-async function stopScan(){scanning=false;if(scanFrame)cancelAnimationFrame(scanFrame);if(scannerInterval)clearInterval(scannerInterval);scannerInterval=null;if(scannerStream)scannerStream.getTracks().forEach(t=>t.stop());scannerStream=null;const d=$('scanner-modal');if(d.open)d.close()}
-async function scanLoop(){if(!scanning)return;try{const found=await barcodeDetector.detect($('scanner-video'));if(found.length){const code=found[0].rawValue;await stopScan();$('sku-input').value=code;lookup(code);return}}catch(e){$('scanner-note').textContent='Unable to read this barcode. You can enter the SKU manually.'}if(scanning)scannerInterval=setTimeout(scanLoop,160)}
-$('scan-button').addEventListener('click',async()=>{if(!navigator.mediaDevices?.getUserMedia){notice('Camera scanning requires HTTPS and a supported browser. You can still type or use a handheld scanner.',true);return}const modal=$('scanner-modal');modal.showModal();$('scanner-note').textContent='Point your camera at a barcode. Camera permission is required.';
-  try{scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('scanner-video').srcObject=scannerStream;await $('scanner-video').play();if('BarcodeDetector'in window){barcodeDetector=new BarcodeDetector({formats:['code_128','code_39','ean_13','ean_8','upc_a','upc_e','itf']});scanning=true;scanLoop()}else{$('scanner-note').textContent='This browser does not support camera barcode detection. Please use the SKU field or a handheld scanner.'}}catch(e){$('scanner-note').textContent='Camera access is unavailable or permission was denied.';scannerStream?.getTracks().forEach(t=>t.stop());scannerStream=null}});
-$('scanner-close').addEventListener('click',stopScan);$('scanner-modal').addEventListener('close',stopScan);
+// ZXing decodes common 1D product barcodes in Safari, Chrome, and other browsers.
+// It runs entirely in the visitor's browser; the camera video is never uploaded.
+let scannerControls=null;
+let scanSession=0;
+let barcodeLibraryPromise=null;
+function loadBarcodeLibrary(){
+  if(window.ZXingBrowser?.BrowserMultiFormatReader)return Promise.resolve();
+  if(!barcodeLibraryPromise){
+    barcodeLibraryPromise=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='https://unpkg.com/@zxing/browser@0.2.1';
+      script.async=true;
+      script.onload=()=>window.ZXingBrowser?.BrowserMultiFormatReader?resolve():reject(new Error('Decoder unavailable'));
+      script.onerror=()=>reject(new Error('Could not load the barcode decoder'));
+      document.head.appendChild(script);
+    }).catch(e=>{barcodeLibraryPromise=null;throw e});
+  }
+  return barcodeLibraryPromise;
+}
+function stopScan(){
+  ++scanSession;
+  if(scannerControls){scannerControls.stop();scannerControls=null}
+  const video=$('scanner-video');
+  if(video.srcObject){video.srcObject.getTracks().forEach(track=>track.stop());video.srcObject=null}
+  const modal=$('scanner-modal');
+  if(modal.open)modal.close();
+}
+$('scan-button').addEventListener('click',async()=>{
+  if(!navigator.mediaDevices?.getUserMedia){
+    notice('Camera scanning requires HTTPS and a browser with camera access. You can enter the SKU manually.',true);
+    return;
+  }
+  const modal=$('scanner-modal');
+  modal.showModal();
+  const session=++scanSession;
+  $('scanner-note').textContent='Loading barcode scanner…';
+  try{
+    await loadBarcodeLibrary();
+    if(session!==scanSession || !modal.open)return;
+    $('scanner-note').textContent='Point your rear camera at a barcode.';
+    const reader=new ZXingBrowser.BrowserMultiFormatReader();
+    const controls=await reader.decodeFromConstraints(
+      {video:{facingMode:{ideal:'environment'}},audio:false},
+      $('scanner-video'),
+      (result,error,activeControls)=>{
+        if(!result || session!==scanSession)return;
+        const code=result.getText().trim();
+        if(!code)return;
+        activeControls?.stop();
+        stopScan();
+        $('sku-input').value=code;
+        lookup(code);
+      }
+    );
+    if(session!==scanSession || !modal.open){controls.stop();return}
+    scannerControls=controls;
+  }catch(e){
+    if(session!==scanSession)return;
+    $('scanner-note').textContent='Could not start barcode scanning. Check camera permissions and your connection, or type the SKU.';
+    if(scannerControls){scannerControls.stop();scannerControls=null}
+    const video=$('scanner-video');
+    if(video.srcObject){video.srcObject.getTracks().forEach(t=>t.stop());video.srcObject=null}
+  }
+});
+$('scanner-close').addEventListener('click',stopScan);
+$('scanner-modal').addEventListener('close',stopScan);
+
 new ResizeObserver(scheduleRedraw).observe($('packout-sheet'));
 (async()=>{try{const response=await fetch('packouts.json',{cache:'no-cache'});if(!response.ok)throw new Error('Data unavailable ('+response.status+')');dataset=await response.json();if(!dataset.items||!dataset.boxes)throw new Error('Invalid packout dataset');const sku=new URL(location.href).searchParams.get('sku');notice(`${fmt(Object.keys(dataset.items).length)} SKU records available. Enter a SKU to view its packing plan.`);if(sku)lookup(sku)}catch(e){notice('Could not load packout data. Ensure packouts.json is uploaded with the website files. '+e.message,true)}})();
