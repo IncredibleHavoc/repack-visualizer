@@ -4,7 +4,7 @@ Read-only static website, designed for **GitHub Pages**. No server, credentials,
 
 ## Upload to GitHub
 
-Upload `index.html`, `styles.css`, `app.js`, and the **`data` folder containing `packouts.json`** into your repository's root. Do not upload your full WMS extract, Excel optimizer, or private export script.
+Upload `index.html`, `styles.css`, `app.js`, and `packouts.json` into your repository's root. Do not upload your full WMS extract, Excel optimizer, or private export script.
 
 1. In the repository, navigate to **Settings → Pages**.
 2. Select **Deploy from a branch**; choose **main** and **/(root)**, then Save.
@@ -13,7 +13,7 @@ Upload `index.html`, `styles.css`, `app.js`, and the **`data` folder containing 
 
 ## Published data
 
-The bundled initial snapshot includes **12,724 SKUs**, from the available workbook, not the newer extraction mentioned after that workbook was created. The `data/packouts.json` contains only SKU, effective item dimensions, box identifiers, recommended quantities, utilization, orientations, packing recipes, and placement coordinates. It is public to all visitors (as is the entire site).
+The bundled initial snapshot includes **12,724 SKUs**, from the available workbook, not the newer extraction mentioned after that workbook was created. The `packouts.json` contains only SKU, effective item dimensions, box identifiers, recommended quantities, utilization, orientations, packing recipes, and placement coordinates. It is public to all visitors (as is the entire site).
 
 All calculations were performed **offline before publication**. Employees cannot recalculate or modify packing quantities in the browser. The snapshot was generated using the six-main-orientation + 108-strip-candidate algorithm, 5-unit standout rule, 2-inch height preference, and singleton-strip removal. The online renderer reads the precomputed placements.
 
@@ -37,3 +37,9 @@ The extract needs header names `SKU`, `ITEM_LENGTH`, `ITEM_WIDTH`, `ITEM_HEIGHT`
 - To resolve scanned barcodes successfully, the barcode must equal an indexed SKU. Alternate UPC/ISBN-to-SKU mapping is **not included**.
 - Visualization reflects geometric placement from the recipe, not a physically tested packing method; compression is represented using effective height.
 - The first revision reproduces four views and colored strip placements. It is not yet a pixel-for-pixel reproduction of every V14 PowerPoint dimension line and package label.
+
+## ISBN/barcode lookup (V2)
+
+The search field accepts a SKU, ISBN, or exact vendor barcode from the approved ACS extract. Valid ISBN-10 identifiers are indexed as ISBN-13 equivalents. Duplicate identifiers return an ambiguity warning and require SKU entry. Mobile view order is Top, Front, Side, Isometric; desktop remains 2x2.
+
+The JSON belongs in the repository root, alongside `index.html` and `app.js`. The private generation scripts and original Excel extract must not be uploaded.

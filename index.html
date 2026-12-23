@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#284d6b">
   <meta name="description" content="Repack packout visualization. Search a SKU or scan a barcode to view the packing plan.">
   <title>Repack | Packout Viewer</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=isbn-mobile-2">
 </head>
 <body>
   <div class="app-shell">
@@ -17,8 +17,8 @@
     <main>
       <section class="search-bar" aria-label="Find an item">
         <form id="search-form" class="search-form" autocomplete="off">
-          <label for="sku-input">SKU</label>
-          <input id="sku-input" type="search" inputmode="numeric" enterkeyhint="search" placeholder="Enter or scan SKU" aria-label="SKU" maxlength="32" autofocus>
+          <label for="sku-input">SKU / ISBN</label>
+          <input id="sku-input" type="search" inputmode="numeric" enterkeyhint="search" placeholder="Enter SKU or scan barcode" aria-label="SKU" maxlength="32" autofocus>
           <button type="submit" class="primary-button">View packout</button>
         </form>
         <button id="scan-button" type="button" class="scan-button" aria-label="Scan barcode with camera" title="Scan barcode">
@@ -57,6 +57,6 @@
     <div class="scanner-target" aria-hidden="true"></div>
     <p id="scanner-note">Point your camera at a barcode. Camera permission is required.</p>
   </dialog>
-  <script src="app.js?v=20261222-scanner2" defer></script>
+  <script src="app.js?v=isbn-mobile-2" defer></script>
 </body>
 </html>

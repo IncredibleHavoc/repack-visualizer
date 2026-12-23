@@ -69,7 +69,46 @@ function scheduleRedraw(){if(renderScheduled)return;renderScheduled=true;request
 function showBox(box){boxType=box;document.querySelectorAll('.box-choice').forEach(el=>el.classList.toggle('active',el.dataset.box===box));const result=current.b[box],d=dataset.boxes[box];$('pack-title').textContent=`SKU - ${$('sku-input').value.trim()} (${box} BOX)`;$('item-dims').textContent=`ITEM: ${current.d.map(fmt).join(' × ')} in`;$('box-dims').textContent=`BOX: ${d.map(fmt).join(' × ')} in`;$('ip-count').textContent=`${result?fmt(result.q):0} IPs`;
   const legend=$('legend');legend.replaceChildren();if(result)for(const seg of result.s){const wrap=document.createElement('span');wrap.className='legend-item';const sw=document.createElement('span');sw.className='legend-swatch';sw.style.background=COLORS[seg.id];const lbl=document.createElement('span');lbl.textContent=seg.id==='M'?'MAIN':seg.id;wrap.append(sw,lbl);legend.append(wrap)}
   scheduleRedraw();}
-function lookup(sku){if(!dataset)return;const clean=sku.trim();const product=dataset.items[clean];if(!product){$('viewer').classList.add('hidden');notice(`SKU ${clean||'(blank)'} was not found in the current published packout data.`,true);return}current=product;$('sku-input').value=clean;
+function normalizedIdentifier(value){return String(value??'').trim().toUpperCase().replace(/[\s-]+/g,'')}
+function isbn10To13(value){
+  if(!/^[0-9]{9}[0-9X]$/.test(value))return null;
+  let check=0;
+  for(let i=0;i<9;i++)check+=(10-i)*Number(value[i]);
+  check+=value[9]==='X'?10:Number(value[9]);
+  if(check%11!==0)return null;
+  const core='978'+value.slice(0,9);
+  let sum=0;
+  for(let i=0;i<12;i++)sum+=Number(core[i])*(i%2===0?1:3);
+  return core+String((10-sum%10)%10);
+}
+function lookup(input){
+  if(!dataset)return;
+  const raw=String(input??'').trim();
+  const clean=normalizedIdentifier(raw);
+  let sku=Object.prototype.hasOwnProperty.call(dataset.items,raw)?raw:null;
+  if(!sku && Object.prototype.hasOwnProperty.call(dataset.items,clean))sku=clean;
+  if(!sku){
+    const alternate=isbn10To13(clean);
+    const keys=alternate&&alternate!==clean?[clean,alternate]:[clean];
+    if(keys.some(key=>(dataset.ambiguous||[]).includes(key))){
+      $('viewer').classList.add('hidden');
+      notice('This barcode is associated with more than one SKU. Please enter the six-digit SKU.',true);
+      return;
+    }
+    for(const key of keys){
+      if(dataset.identifiers && Object.prototype.hasOwnProperty.call(dataset.identifiers,key)){
+        sku=dataset.identifiers[key];break;
+      }
+    }
+  }
+  const product=sku?dataset.items[sku]:null;
+  if(!product){
+    $('viewer').classList.add('hidden');
+    notice(`SKU / barcode ${raw||'(blank)'} was not found in the current published packout data.`,true);
+    return;
+  }
+  current=product;
+  $('sku-input').value=sku;
   document.querySelectorAll('.box-choice').forEach(el=>{const d=product.b[el.dataset.box];el.querySelector('.choice-qty').textContent=d?`${fmt(d.q)} IPs`:'No fit';});
   $('viewer').classList.remove('hidden');$('notice').className='notice hidden';showBox(boxType);const url=new URL(location.href);url.searchParams.set('sku',clean);history.replaceState(null,'',url.pathname+url.search)}
 $('search-form').addEventListener('submit',e=>{e.preventDefault();lookup($('sku-input').value)});
