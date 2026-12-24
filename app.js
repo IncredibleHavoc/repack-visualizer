@@ -21,7 +21,7 @@ function lerp2(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
 function bilerp(p00,p10,p11,p01,u,v){const a=lerp2(p00,p10,u),b=lerp2(p01,p11,u);return lerp2(a,b,v)}
 // The right-side label reads from the front edge toward the back edge (-Y),
 // matching the natural upright exterior view at the default front-right camera.
-function drawIsoSideLabel(c,quad,sku){const [p00,p10,p11,p01]=quad;const q0=bilerp(p00,p10,p11,p01,.68,.28),q1=bilerp(p00,p10,p11,p01,.24,.28),q2=bilerp(p00,p10,p11,p01,.24,.58),q3=bilerp(p00,p10,p11,p01,.68,.58);polygon(c,[q0,q1,q2,q3],'rgba(255,255,255,.96)','#35566d',.8);const cx=(q0[0]+q1[0]+q2[0]+q3[0])/4,cy=(q0[1]+q1[1]+q2[1]+q3[1])/4;const hx=[(q1[0]-q0[0]+q2[0]-q3[0])/2,(q1[1]-q0[1]+q2[1]-q3[1])/2];const vx=[(q3[0]-q0[0]+q2[0]-q1[0])/2,(q3[1]-q0[1]+q2[1]-q1[1])/2];const ang=Math.atan2(hx[1],hx[0]);const hw=Math.hypot(hx[0],hx[1]),vh=Math.hypot(vx[0],vx[1]);c.save();c.translate(cx,cy);c.rotate(ang);c.fillStyle='#162f42';c.textAlign='center';c.font='700 11px Aptos,Segoe UI,Arial';c.fillText(String(sku),0,-2);drawBarcodeGlyph(c,-hw*.22,6,hw*.44,8,'#1d3445');c.restore()}
+function drawIsoSideLabel(c,quad,sku){const [p00,p10,p11,p01]=quad;const q0=bilerp(p00,p10,p11,p01,.68,.28),q1=bilerp(p00,p10,p11,p01,.24,.28),q2=bilerp(p00,p10,p11,p01,.24,.58),q3=bilerp(p00,p10,p11,p01,.68,.58);polygon(c,[q0,q1,q2,q3],'rgba(255,255,255,.96)','#35566d',.8);const cx=(q0[0]+q1[0]+q2[0]+q3[0])/4,cy=(q0[1]+q1[1]+q2[1]+q3[1])/4;const hx=[(q1[0]-q0[0]+q2[0]-q3[0])/2,(q1[1]-q0[1]+q2[1]-q3[1])/2];const vx=[(q3[0]-q0[0]+q2[0]-q1[0])/2,(q3[1]-q0[1]+q2[1]-q1[1])/2];let ang=Math.atan2(hx[1],hx[0]);if(Math.cos(ang)<0)ang+=Math.PI;const hw=Math.hypot(hx[0],hx[1]),vh=Math.hypot(vx[0],vx[1]);c.save();c.translate(cx,cy);c.rotate(ang);c.fillStyle='#162f42';c.textAlign='center';c.font='700 11px Aptos,Segoe UI,Arial';c.fillText(String(sku),0,-2);drawBarcodeGlyph(c,-hw*.22,6,hw*.44,8,'#1d3445');c.restore();return [q0,q1,q2,q3]}
 // Physical axes: X=box length (left-to-right in TOP/FRONT),
 // Y=box width (back-to-front in TOP), Z=box height (up).
 // TOP bottom edge is FRONT at Y=BW; TOP right edge is RIGHT SIDE at X=BL.
@@ -77,7 +77,7 @@ function drawOrtho(mode,result,box,item,scale){
       c.restore();
     }
     // Quantity badges.
-    for(const pseg of projected){
+    for(const pseg of (mode==='TOP'?projected:[])){
       if(pseg.w<26||pseg.h<18) continue;
       drawBadge(c,pseg.x+pseg.w/2,pseg.y+pseg.h/2,pseg.info.qty);
     }
@@ -101,45 +101,100 @@ function drawIso(result,box,item){
   const project=p=>{const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2];return [x*cy-y*sy,(x*sy+y*cy)*sp-z*cp]};
   const depth=p=>{const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2];return (x*sy+y*cy)*cp+z*sp};
   const vertices=[[0,0,0],[BL,0,0],[0,BW,0],[BL,BW,0],[0,0,BH],[BL,0,BH],[0,BW,BH],[BL,BW,BH]];
-  const corners=vertices.map(project);
-  const minX=Math.min(...corners.map(v=>v[0])),maxX=Math.max(...corners.map(v=>v[0]));
-  const minY=Math.min(...corners.map(v=>v[1])),maxY=Math.max(...corners.map(v=>v[1]));
+  const projected=vertices.map(project), minX=Math.min(...projected.map(p=>p[0])),maxX=Math.max(...projected.map(p=>p[0]));
+  const minY=Math.min(...projected.map(p=>p[1])),maxY=Math.max(...projected.map(p=>p[1]));
   const scale=Math.min((w-45)/(maxX-minX),(h-46)/(maxY-minY))*zoom;
   const px=p=>{const t=project(p);return [(t[0]-(minX+maxX)/2)*scale+w/2,(t[1]-(minY+maxY)/2)*scale+h/2+8]};
-  if(result){
-    const faces=[];
-    for(const seg of result.s){
-      const info=segPhysical(seg,item),p=seg.p,e=info.span;
-      const x=p[0],y=p[1],z=p[2],X=x+e[0],Y=y+e[1],Z=z+e[2];
-      const fdefs=[
-        {name:'right',axis:0,side:sy>=0?X:x,vertices:a=>[[a,y,z],[a,Y,z],[a,Y,Z],[a,y,Z]],a:1,b:2,shade:-.10},
-        {name:'front',axis:1,side:cy>=0?Y:y,vertices:a=>[[x,a,z],[X,a,z],[X,a,Z],[x,a,Z]],a:0,b:2,shade:-.03},
-        {name:'top',axis:2,side:sp>=0?Z:z,vertices:a=>[[x,y,a],[X,y,a],[X,Y,a],[x,Y,a]],a:0,b:1,shade:.14}
-      ];
-      for(const f of fdefs){
-        const vs=f.vertices(f.side),grid=[];
-        for(let i=1;i<seg.n[f.a]&&i<140;i++){const a=[...vs[0]],b=[...vs[0]];a[f.a]=p[f.a]+i*info.dims[f.a];b[f.a]=a[f.a];b[f.b]=p[f.b]+e[f.b];grid.push([a,b]);}
-        for(let i=1;i<seg.n[f.b]&&i<140;i++){const a=[...vs[0]],b=[...vs[0]];a[f.b]=p[f.b]+i*info.dims[f.b];b[f.b]=a[f.b];b[f.a]=p[f.a]+e[f.a];grid.push([a,b]);}
-        const faceCenter=vs[0].map((_,i)=>vs.reduce((sum,v)=>sum+v[i],0)/4);
-        faces.push({distance:depth(faceCenter),vs,grid,id:seg.id,shade:f.shade,faceName:f.name,qty:info.qty,center:[x+e[0]/2,y+e[1]/2,z+e[2]/2]});
-      }
-    }
-    faces.sort((a,b)=>a.distance-b.distance);
-    for(const f of faces){polygon(c,f.vs.map(px),color(f.id,f.shade),'#385b71',.75);for(const [a,b] of f.grid)line(c,...px(a),...px(b),'rgba(23,62,99,.38)',.7);}
-    // badges on visible top/front/right faces once per segment
-    const done=new Set();
-    for(const f of faces){
-      const key=f.id+'-'+f.qty;
-      if(done.has(key)) continue;
-      if(!['top','front','right'].includes(f.faceName)) continue;
-      const pt=px(f.center); drawBadge(c,pt[0],pt[1],f.qty); done.add(key);
+  const segs=result?.s||[];
+  const canvas=canvases.ISOMETRIC,rw=canvas.width,rh=canvas.height,ratio=rw/w;
+  const bitmap=c.createImageData(rw,rh),pix=bitmap.data;
+  const zbuffer=new Float32Array(rw*rh);zbuffer.fill(-Infinity);
+  const owner=new Int16Array(rw*rh);owner.fill(-1);
+  const faces=[];
+  function fillTri(v0,v1,v2,rgb,fi){
+    const ax=v0.xy[0]*ratio,ay=v0.xy[1]*ratio,bx=v1.xy[0]*ratio,by=v1.xy[1]*ratio,cx=v2.xy[0]*ratio,cy=v2.xy[1]*ratio;
+    const den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(den)<1e-7)return;
+    const x0=Math.max(0,Math.floor(Math.min(ax,bx,cx))),x1=Math.min(rw-1,Math.ceil(Math.max(ax,bx,cx)));
+    const y0=Math.max(0,Math.floor(Math.min(ay,by,cy))),y1=Math.min(rh-1,Math.ceil(Math.max(ay,by,cy)));
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const a=((by-cy)*(x+.5-cx)+(cx-bx)*(y+.5-cy))/den;
+      const b=((cy-ay)*(x+.5-cx)+(ax-cx)*(y+.5-cy))/den,cc=1-a-b;
+      if(a<-.00001||b<-.00001||cc<-.00001)continue;
+      const d=a*v0.d+b*v1.d+cc*v2.d,i=y*rw+x;
+      if(d>zbuffer[i]+1e-5){zbuffer[i]=d;owner[i]=fi;const o=i*4;pix[o]=rgb[0];pix[o+1]=rgb[1];pix[o+2]=rgb[2];pix[o+3]=255}
     }
   }
-  const outlines=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
-  for(const [a,b] of outlines)line(c,...px(vertices[a]),...px(vertices[b]),'#39586f',1.2,[4,3]);
-  // reference label on the visible right side face of the box
+  for(let si=0;si<segs.length;si++){
+    const seg=segs[si],info=segPhysical(seg,item),p=seg.p,e=info.span;
+    const x=p[0],y=p[1],z=p[2],X=x+e[0],Y=y+e[1],Z=z+e[2];
+    const defs=[
+      {v:[[X,y,z],[X,Y,z],[X,Y,Z],[X,y,Z]],a:1,b:2,shade:-.10,axis:0,negative:[[x,y,z],[x,Y,z],[x,Y,Z],[x,y,Z]]},
+      {v:[[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]],a:0,b:2,shade:-.03,axis:1,negative:[[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]]},
+      {v:[[x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z]],a:0,b:1,shade:.14,axis:2,negative:[[x,y,z],[X,y,z],[X,Y,z],[x,Y,z]]}];
+    for(const f of defs){
+      const sidePositive=f.axis===0?sy>=0:f.axis===1?cy>=0:sp>=0;
+      const vs=sidePositive?f.v:f.negative,points=vs.map(p=>({xy:px(p),d:depth(p)}));
+      const rgb=hexToRgb(COLORS[seg.id]||COLORS.M).map(n=>Math.min(255,Math.max(0,Math.round(n*(1+f.shade)))));
+      const fi=faces.length;faces.push({si,vs,seg,info,a:f.a,b:f.b});
+      fillTri(points[0],points[1],points[2],rgb,fi);fillTri(points[0],points[2],points[3],rgb,fi);
+    }
+  }
+  // Z-tested grid and border strokes: no seams can bleed through foreground segments.
+  function depthLine(a,b,rgb,alpha){
+    const aa=px(a),bb=px(b),ad=depth(a),bd=depth(b);
+    const steps=Math.max(1,Math.ceil(Math.hypot(bb[0]-aa[0],bb[1]-aa[1])*ratio*1.6));
+    for(let j=0;j<=steps;j++){
+      const t=j/steps,x=Math.round((aa[0]+(bb[0]-aa[0])*t)*ratio),y=Math.round((aa[1]+(bb[1]-aa[1])*t)*ratio);
+      if(x<0||x>=rw||y<0||y>=rh)continue;
+      const i=y*rw+x;if(ad+(bd-ad)*t<zbuffer[i]-.025)continue;
+      const o=i*4;for(let k=0;k<3;k++)pix[o+k]=Math.round(pix[o+k]*(1-alpha)+rgb[k]*alpha);pix[o+3]=255;
+    }
+  }
+  for(const f of faces){
+    const {seg,info,vs,a,b}=f;
+    for(let j=1;j<seg.n[a]&&j<140;j++){
+      const p=[...vs[0]],q=[...vs[0]];p[a]=seg.p[a]+j*info.dims[a];q[a]=p[a];q[b]=seg.p[b]+info.span[b];
+      depthLine(p,q,[17,53,77],.55);
+    }
+    for(let j=1;j<seg.n[b]&&j<140;j++){
+      const p=[...vs[0]],q=[...vs[0]];p[b]=seg.p[b]+j*info.dims[b];q[b]=p[b];q[a]=seg.p[a]+info.span[a];
+      depthLine(p,q,[17,53,77],.55);
+    }
+    for(let j=0;j<4;j++)depthLine(vs[j],vs[(j+1)%4],[25,57,80],.75);
+  }
+  c.save();c.setTransform(1,0,0,1,0,0);c.putImageData(bitmap,0,0);c.restore();
+  const edges=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
+  for(const [a,b] of edges)line(c,...px(vertices[a]),...px(vertices[b]),'#39586f',1.2,[4,3]);
   const rightQuad=[px([BL,0,0]),px([BL,BW,0]),px([BL,BW,BH]),px([BL,0,BH])];
-  drawIsoSideLabel(c,rightQuad,$('sku-input').value.trim());
+  const labelQuad=drawIsoSideLabel(c,rightQuad,$('sku-input').value.trim());
+  const labelBox=[Math.min(...labelQuad.map(p=>p[0]))-14,Math.min(...labelQuad.map(p=>p[1]))-12,
+                  Math.max(...labelQuad.map(p=>p[0]))+14,Math.max(...labelQuad.map(p=>p[1]))+12];
+  // Badge candidates must have their ENTIRE footprint on visible pixels of the segment.
+  for(let si=0;si<segs.length;si++){
+    const qty=segPhysical(segs[si],item).qty;
+    let lx=rw,rx=0,ty=rh,by=0,count=0;
+    for(let i=0;i<owner.length;i++){
+      const fi=owner[i];if(fi<0||faces[fi].si!==si)continue;
+      const x=i%rw,y=Math.floor(i/rw);lx=Math.min(lx,x);rx=Math.max(rx,x);ty=Math.min(ty,y);by=Math.max(by,y);count++;
+    }
+    if(count<150)continue;
+    const hx=Math.ceil(18*ratio),hy=Math.ceil(12*ratio),step=Math.max(5,Math.round(7*ratio));
+    let best=null,bestScore=-Infinity;
+    for(let y=ty+hy;y<=by-hy;y+=step)for(let x=lx+hx;x<=rx-hx;x+=step){
+      const screenX=x/ratio,screenY=y/ratio;
+      if(screenX>labelBox[0]&&screenX<labelBox[2]&&screenY>labelBox[1]&&screenY<labelBox[3])continue;
+      let hit=0,n=0;
+      for(let dy=-hy;dy<=hy;dy+=Math.max(2,Math.round(4*ratio)))for(let dx=-hx;dx<=hx;dx+=Math.max(2,Math.round(4*ratio))){
+        const xx=Math.round(x+dx),yy=Math.round(y+dy);if(xx<0||yy<0||xx>=rw||yy>=rh)continue;
+        const fi=owner[yy*rw+xx];if(fi>=0&&faces[fi].si===si)hit++;n++;
+      }
+      const visible=hit/Math.max(n,1);if(visible<.93)continue;
+      const centering=1-Math.hypot(x-(lx+rx)/2,y-(ty+by)/2)/Math.max(1,Math.hypot(rx-lx,by-ty));
+      const score=visible*2+centering*.4;
+      if(score>bestScore){bestScore=score;best=[screenX,screenY]}
+    }
+    if(best)drawBadge(c,best[0],best[1],qty);
+  }
   c.font='11px Aptos,Segoe UI,Arial';c.fillStyle='#5a7789';c.textAlign='center';
   c.fillText(`${fmt(BL)} × ${fmt(BW)} × ${fmt(BH)} in`,w/2,h-8);
 }
@@ -177,7 +232,7 @@ function showBox(box){if(!current)return;const info=wmsInfo(current);if(viewMode
   const isUnavailable=viewMode==='wms'&&!activeResult;
   $('layout-unavailable').classList.toggle('hidden',!isUnavailable);
   $('pack-views').classList.toggle('hidden',isUnavailable);
-  const legend=$('legend');legend.replaceChildren();if(activeResult)for(const seg of activeResult.s){const wrap=document.createElement('span');wrap.className='legend-item';const sw=document.createElement('span');sw.className='legend-swatch';sw.style.background=COLORS[seg.id]||COLORS.M;const lbl=document.createElement('span');lbl.textContent=seg.id==='M'?'MAIN':seg.id;wrap.append(sw,lbl);legend.append(wrap)}
+  const legend=$('legend');legend.replaceChildren();if(activeResult)for(const seg of activeResult.s){const wrap=document.createElement('span');wrap.className='legend-item';const sw=document.createElement('span');sw.className='legend-swatch';sw.style.background=COLORS[seg.id]||COLORS.M;const lbl=document.createElement('span');lbl.textContent=(seg.id==='M'?'MAIN':seg.id)+': '+segPhysical(seg,activeItemDims||current.d).qty;wrap.append(sw,lbl);legend.append(wrap)}
   scheduleRedraw();
 }
 function selectMode(mode){if(!current)return;viewMode=(mode==='wms'&&wmsInfo(current))?'wms':'suggested';updateModeControls();showBox(viewMode==='wms'?wmsInfo(current).box:boxType)}
