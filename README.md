@@ -43,3 +43,7 @@ The extract needs header names `SKU`, `ITEM_LENGTH`, `ITEM_WIDTH`, `ITEM_HEIGHT`
 The search field accepts a SKU, ISBN, or exact vendor barcode from the approved ACS extract. Valid ISBN-10 identifiers are indexed as ISBN-13 equivalents. Duplicate identifiers return an ambiguity warning and require SKU entry. Mobile view order is Top, Front, Side, Isometric; desktop remains 2x2.
 
 The JSON belongs in the repository root, alongside `index.html` and `app.js`. The private generation scripts and original Excel extract must not be uploaded.
+
+
+## Revision 4.1 deployment
+Replace the repository-root `index.html`, `styles.css`, `app.js`, and `packouts.json` together. Do not replace the JSON alone. WMS defaults to its prescribed box and exact target quantity; Suggested uses independent box recipes. WMS warnings describe estimated thickness adjustments and unresolved layouts. Barcode scanning remains available.

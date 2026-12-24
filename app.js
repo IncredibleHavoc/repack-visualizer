@@ -2,7 +2,7 @@
 // Read-only viewer: all recipes are prepared and published offline.
 const COLORS={M:'#4b8bb6',S1:'#d77780',S2:'#d59d53',S3:'#9d7dc1'};
 const $ = (id)=>document.getElementById(id);
-let dataset=null, current=null, boxType='X',yaw=0.80,pitch=0.55,zoom=1,renderScheduled=false;
+let dataset=null, current=null, boxType='X',viewMode='suggested',activeResult=null,activeItemDims=null,yaw=2.35,pitch=0.55,zoom=1,renderScheduled=false;
 const canvases={TOP:$('top-canvas'),FRONT:$('front-canvas'),SIDE:$('side-canvas'),ISOMETRIC:$('iso-canvas')};
 const fmt=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:3});
 function notice(msg,isError=false){$('notice').textContent=msg;$('notice').className='notice'+(isError?' error':'');}
@@ -12,19 +12,20 @@ function canvasContext(canvas){const rect=canvas.getBoundingClientRect(), dpr=Ma
 function line(c,x1,y1,x2,y2,stroke,width=1,dash=[]){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.setLineDash(dash);c.strokeStyle=stroke;c.lineWidth=width;c.stroke();c.setLineDash([])}
 function polygon(c,pts,fill,stroke='#39566a',weight=.65){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=weight;c.stroke()}}
 function rectFilled(c,x,y,w,h,fill,stroke){c.fillStyle=fill;c.fillRect(x,y,w,h);if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.strokeRect(x,y,w,h)}}
-function drawOrtho(mode,result,box,item){const canvas=canvases[mode],ctx=canvasContext(canvas);if(!ctx)return;const {c,w,h}=ctx;const margin={top:29,bottom:30,left:38,right:38};const dims=mode==='TOP'?[box[0],box[1]]:mode==='FRONT'?[box[0],box[2]]:[box[1],box[2]];const scale=Math.min((w-margin.left-margin.right)/dims[0],(h-margin.top-margin.bottom)/dims[1]);const ox=(w-dims[0]*scale)/2,oy=margin.top+(h-margin.top-margin.bottom-dims[1]*scale)/2;
+function drawOrtho(mode,result,box,item){const canvas=canvases[mode],ctx=canvasContext(canvas);if(!ctx)return;const {c,w,h}=ctx;const margin={top:29,bottom:30,left:38,right:38};
+  const cfg=mode==='TOP'?{dims:[box[0],box[1]],axes:[0,1],depth:2,sort:(a,b)=>a.p[2]-b.p[2],x0:s=>s.p[0],y0:(s,sh,dims1)=>dims1-s.p[1]-sh}:
+             mode==='FRONT'?{dims:[box[0],box[2]],axes:[0,2],depth:1,sort:(a,b)=>b.p[1]-a.p[1],x0:s=>s.p[0],y0:(s,sh,dims1)=>dims1-s.p[2]-sh}:
+             {dims:[box[1],box[2]],axes:[1,2],depth:0,sort:(a,b)=>a.p[0]-b.p[0],x0:s=>s.p[1],y0:(s,sh,dims1)=>dims1-s.p[2]-sh};
+  const dims=cfg.dims;const scale=Math.min((w-margin.left-margin.right)/dims[0],(h-margin.top-margin.bottom)/dims[1]);const ox=(w-dims[0]*scale)/2,oy=margin.top+(h-margin.top-margin.bottom-dims[1]*scale)/2;
   rectFilled(c,ox,oy,dims[0]*scale,dims[1]*scale,'#ffffff','#4d6e86');
   if(result){
-    // Order by depth, draw intersecting segment faces with their unit-grid seams.
-    const axes=mode==='TOP'?[0,1]:mode==='FRONT'?[0,2]:[1,2];
-    const depth=mode==='TOP'?2:mode==='FRONT'?1:0;
-    const segments=[...result.s].sort((a,b)=>b.p[depth]-a.p[depth]);
-    for(const s of segments){const orient=s.o.split(','),physical=orient.map(k=>item['LWH'.indexOf(k)]);const sw=s.n[axes[0]]*physical[axes[0]],sh=s.n[axes[1]]*physical[axes[1]];const x=ox+s.p[axes[0]]*scale;const y=oy+(dims[1]-s.p[axes[1]]-sh)*scale;
+    const segments=[...result.s].sort(cfg.sort);
+    for(const s of segments){const orient=s.o.split(','),physical=orient.map(k=>item['LWH'.indexOf(k)]);const sw=s.n[cfg.axes[0]]*physical[cfg.axes[0]],sh=s.n[cfg.axes[1]]*physical[cfg.axes[1]];const x=ox+cfg.x0(s)*scale;const y=oy+cfg.y0(s,sh,dims[1])*scale;
       c.save();c.beginPath();c.rect(ox,oy,dims[0]*scale,dims[1]*scale);c.clip();
       rectFilled(c,x,y,sw*scale,sh*scale,color(s.id,.1),'#35596d');
       const maxLines=200;
-      for(let i=1;i<s.n[axes[0]]&&i<maxLines;i++)line(c,x+i*physical[axes[0]]*scale,y,x+i*physical[axes[0]]*scale,y+sh*scale,'#244c6c77',.55);
-      for(let i=1;i<s.n[axes[1]]&&i<maxLines;i++)line(c,x,y+i*physical[axes[1]]*scale,x+sw*scale,y+i*physical[axes[1]]*scale,'#244c6c77',.55);
+      for(let i=1;i<s.n[cfg.axes[0]]&&i<maxLines;i++)line(c,x+i*physical[cfg.axes[0]]*scale,y,x+i*physical[cfg.axes[0]]*scale,y+sh*scale,'#244c6c77',.55);
+      for(let i=1;i<s.n[cfg.axes[1]]&&i<maxLines;i++)line(c,x,y+i*physical[cfg.axes[1]]*scale,x+sw*scale,y+i*physical[cfg.axes[1]]*scale,'#244c6c77',.55);
       c.restore();
     }
   }
@@ -64,11 +65,46 @@ function drawIso(result,box,item){const ctx=canvasContext(canvases.ISOMETRIC);if
   for(const [a,b] of outlines)line(c,...px([[0,0,0],[BL,0,0],[0,BW,0],[BL,BW,0],[0,0,BH],[BL,0,BH],[0,BW,BH],[BL,BW,BH]][a]),...px([[0,0,0],[BL,0,0],[0,BW,0],[BL,BW,0],[0,0,BH],[BL,0,BH],[0,BW,BH],[BL,BW,BH]][b]),'#39586f',1.2,[4,3]);
   c.font='11px Aptos,Segoe UI,Arial';c.fillStyle='#5a7789';c.textAlign='center';c.fillText(`${fmt(BL)} × ${fmt(BW)} × ${fmt(BH)} in`,w/2,h-8);
 }
-function redraw(){if(!current)return;const record=current.b[boxType],box=dataset.boxes[boxType];for(const mode of ['TOP','FRONT','SIDE'])drawOrtho(mode,record,box,current.d);drawIso(record,box,current.d)}
+function redraw(){if(!current)return;const box=dataset.boxes[boxType];for(const mode of ['TOP','FRONT','SIDE'])drawOrtho(mode,activeResult,box,activeItemDims||current.d);drawIso(activeResult,box,activeItemDims||current.d)}
 function scheduleRedraw(){if(renderScheduled)return;renderScheduled=true;requestAnimationFrame(()=>{renderScheduled=false;redraw()})}
-function showBox(box){boxType=box;document.querySelectorAll('.box-choice').forEach(el=>el.classList.toggle('active',el.dataset.box===box));const result=current.b[box],d=dataset.boxes[box];$('pack-title').textContent=`SKU - ${$('sku-input').value.trim()} (${box} BOX)`;$('item-dims').textContent=`ITEM: ${current.d.map(fmt).join(' × ')} in`;$('box-dims').textContent=`BOX: ${d.map(fmt).join(' × ')} in`;$('ip-count').textContent=`${result?fmt(result.q):0} IPs`;
-  const legend=$('legend');legend.replaceChildren();if(result)for(const seg of result.s){const wrap=document.createElement('span');wrap.className='legend-item';const sw=document.createElement('span');sw.className='legend-swatch';sw.style.background=COLORS[seg.id];const lbl=document.createElement('span');lbl.textContent=seg.id==='M'?'MAIN':seg.id;wrap.append(sw,lbl);legend.append(wrap)}
-  scheduleRedraw();}
+function wmsInfo(product){const code=String(product.wms_rp||'').trim().toUpperCase();const match=/^([XRZ])\s*(\d+)$/.exec(code);if(!match||Number(match[2])<1)return null;const box=match[1];return {box,qty:Number(match[2]),data:product.modes?.[box]?.wms||null}}
+function modeResult(mode,box){return mode==='wms'?(wmsInfo(current)?.data?.layout||null):(current.modes?.[box]?.suggested||current.b?.[box]||null)}
+function showStatus(){const warning=$('pack-warning');warning.className='pack-warning hidden';warning.replaceChildren();if(viewMode!=='wms')return;
+  const info=wmsInfo(current),data=info?.data;if(!info)return;
+  const status=data?.status||'LAYOUT_UNAVAILABLE', g=data?.g;
+  let head='',detail='',urgent=false;
+  if(!data?.layout || status==='LAYOUT_UNAVAILABLE' || status==='CHECK_ITEM_SIZE'){
+    urgent=true;
+    if(data?.single_item_nominal_fit===false){head='Check Item Size';detail='The recorded item dimensions do not fit the WMS box. Confirm the measurements and box type.'}
+    else {head='Confirm Packout';detail='A packing layout could not be calculated for the WMS quantity using the current item measurements.'}
+  }else if(g!=null&&Number(g)<.999999){
+    const pct=(1-Number(g))*100;urgent=pct>3.5+1e-7;
+    head=urgent?'Check Fit':'Adjusted Fit';
+    detail=urgent?'This layout requires more item-thickness adjustment than the normal allowance. Confirm the physical fit.':'This layout uses an estimated reduction in item thickness. Confirm the physical fit.';
+  }
+  if(head){warning.className='pack-warning'+(urgent?' urgent':'');const title=document.createElement('strong');title.textContent=head;warning.append(title,document.createTextNode(detail))}
+}
+function updateModeControls(){const info=wmsInfo(current);$('mode-toggle').classList.toggle('hidden',!info);for(const [id,m] of [['mode-wms','wms'],['mode-suggested','suggested']]){const el=$(id);el.classList.toggle('active',viewMode===m);el.setAttribute('aria-pressed',String(viewMode===m))}
+  document.querySelectorAll('.box-choice').forEach(el=>{const box=el.dataset.box;const allowed=viewMode==='suggested'||box===info?.box;el.classList.toggle('hidden',!allowed);const result=viewMode==='wms'&&info?.box===box?{q:info.qty}:modeResult('suggested',box);el.querySelector('.choice-qty').textContent=result?`${fmt(result.q)} IPs`:'No fit'});
+}
+function showBox(box){if(!current)return;const info=wmsInfo(current);if(viewMode==='wms'&&info)box=info.box;boxType=box;
+  document.querySelectorAll('.box-choice').forEach(el=>el.classList.toggle('active',el.dataset.box===box));
+  activeResult=modeResult(viewMode,box);activeItemDims=viewMode==='wms'?(info?.data?.d||current.d):(activeResult?.d||current.d);
+  const d=dataset.boxes[box];const q=viewMode==='wms'&&info?info.qty:activeResult?.q||0;
+  $('pack-title').textContent=`SKU - ${$('sku-input').value.trim()} (${box} BOX)`;
+  $('item-dims').textContent=`ITEM: ${current.d.map(fmt).join(' × ')} in`;
+  $('box-dims').textContent=`BOX: ${d.map(fmt).join(' × ')} in`;
+  $('ip-count').textContent=`${fmt(q)} IPs`;
+  showStatus();
+  const isUnavailable=viewMode==='wms'&&!activeResult;
+  $('layout-unavailable').classList.toggle('hidden',!isUnavailable);
+  $('pack-views').classList.toggle('hidden',isUnavailable);
+  const legend=$('legend');legend.replaceChildren();if(activeResult)for(const seg of activeResult.s){const wrap=document.createElement('span');wrap.className='legend-item';const sw=document.createElement('span');sw.className='legend-swatch';sw.style.background=COLORS[seg.id]||COLORS.M;const lbl=document.createElement('span');lbl.textContent=seg.id==='M'?'MAIN':seg.id;wrap.append(sw,lbl);legend.append(wrap)}
+  scheduleRedraw();
+}
+function selectMode(mode){if(!current)return;viewMode=(mode==='wms'&&wmsInfo(current))?'wms':'suggested';updateModeControls();showBox(viewMode==='wms'?wmsInfo(current).box:boxType)}
+$('mode-wms').addEventListener('click',()=>selectMode('wms'));
+$('mode-suggested').addEventListener('click',()=>selectMode('suggested'));
 function normalizedIdentifier(value){return String(value??'').trim().toUpperCase().replace(/[\s-]+/g,'')}
 function isbn10To13(value){
   if(!/^[0-9]{9}[0-9X]$/.test(value))return null;
@@ -107,13 +143,13 @@ function lookup(input){
     notice(`SKU / barcode ${raw||'(blank)'} was not found in the current published packout data.`,true);
     return;
   }
-  current=product;
+  current=product;viewMode=wmsInfo(product)?'wms':'suggested';
   $('sku-input').value=sku;
-  document.querySelectorAll('.box-choice').forEach(el=>{const d=product.b[el.dataset.box];el.querySelector('.choice-qty').textContent=d?`${fmt(d.q)} IPs`:'No fit';});
+  if(viewMode==='wms')boxType=wmsInfo(product).box;updateModeControls();
   $('viewer').classList.remove('hidden');$('notice').className='notice hidden';showBox(boxType);const url=new URL(location.href);url.searchParams.set('sku',clean);history.replaceState(null,'',url.pathname+url.search)}
 $('search-form').addEventListener('submit',e=>{e.preventDefault();lookup($('sku-input').value)});
 document.querySelectorAll('.box-choice').forEach(el=>el.addEventListener('click',()=>{if(current)showBox(el.dataset.box)}));
-$('reset-view').addEventListener('click',()=>{yaw=.8;pitch=.55;zoom=1;scheduleRedraw()});
+$('reset-view').addEventListener('click',()=>{yaw=2.35;pitch=.55;zoom=1;scheduleRedraw()});
 $('full-screen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('packout-sheet').requestFullscreen()}catch(e){notice('Full-screen display is not supported in this browser.',true)}});
 let dragging=false,lastPoint=null;
 $('iso-canvas').addEventListener('pointerdown',e=>{dragging=true;lastPoint=[e.clientX,e.clientY];e.target.setPointerCapture(e.pointerId)});
@@ -188,4 +224,4 @@ $('scanner-close').addEventListener('click',stopScan);
 $('scanner-modal').addEventListener('close',stopScan);
 
 new ResizeObserver(scheduleRedraw).observe($('packout-sheet'));
-(async()=>{try{const response=await fetch('packouts.json',{cache:'no-cache'});if(!response.ok)throw new Error('Data unavailable ('+response.status+')');dataset=await response.json();if(!dataset.items||!dataset.boxes)throw new Error('Invalid packout dataset');const sku=new URL(location.href).searchParams.get('sku');notice(`${fmt(Object.keys(dataset.items).length)} SKU records available. Enter a SKU to view its packing plan.`);if(sku)lookup(sku)}catch(e){notice('Could not load packout data. Ensure packouts.json is uploaded with the website files. '+e.message,true)}})();
+(async()=>{try{const response=await fetch('packouts.json',{cache:'no-cache'});if(!response.ok)throw new Error('Data unavailable ('+response.status+')');dataset=await response.json();if(!dataset.items||!dataset.boxes||!dataset.version)throw new Error('Invalid packout dataset');const sku=new URL(location.href).searchParams.get('sku');notice(`${fmt(Object.keys(dataset.items).length)} SKU records available. Enter a SKU to view its packing plan.`);if(sku)lookup(sku)}catch(e){notice('Could not load packout data. Ensure packouts.json is uploaded with the website files. '+e.message,true)}})();
