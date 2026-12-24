@@ -12,6 +12,14 @@ function canvasContext(canvas){const rect=canvas.getBoundingClientRect(), dpr=Ma
 function line(c,x1,y1,x2,y2,stroke,width=1,dash=[]){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.setLineDash(dash);c.strokeStyle=stroke;c.lineWidth=width;c.stroke();c.setLineDash([])}
 function polygon(c,pts,fill,stroke='#39566a',weight=.65){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=weight;c.stroke()}}
 function rectFilled(c,x,y,w,h,fill,stroke){c.fillStyle=fill;c.fillRect(x,y,w,h);if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.strokeRect(x,y,w,h)}}
+
+function segPhysical(seg,item){const dims=seg.o.split(',').map(k=>item['LWH'.indexOf(k)]);return {dims,span:seg.n.map((n,i)=>n*dims[i]),qty:seg.n.reduce((a,b)=>a*b,1)}}
+function drawBadge(c,x,y,text){const padX=7,padY=3;c.save();c.font='700 12px Aptos,Segoe UI,Arial';const tw=c.measureText(String(text)).width;const w=tw+padX*2,h=20,rx=x-w/2,ry=y-h/2;c.fillStyle='rgba(255,255,255,.88)';c.strokeStyle='rgba(37,67,88,.70)';c.lineWidth=.8;c.beginPath();c.roundRect(rx,ry,w,h,6);c.fill();c.stroke();c.fillStyle='#173b53';c.textAlign='center';c.textBaseline='middle';c.fillText(String(text),x,y+1);c.restore()}
+function drawBarcodeGlyph(c,x,y,w,h,color='#222'){const bars=[.06,.12,.16,.22,.31,.36,.42,.5,.57,.63,.71,.78,.84,.9];c.save();c.strokeStyle=color;for(const f of bars){const xx=x+w*f;c.lineWidth=(f*100%3===0)?1.6:1;c.beginPath();c.moveTo(xx,y);c.lineTo(xx,y+h);c.stroke()}c.restore()}
+function drawSideLabelOrtho(c,ox,oy,bw,bh,sku){const lw=Math.min(84,bw*.42),lh=Math.min(42,bh*.22),x=ox+bw*.5-lw/2,y=oy+bh*.48-lh/2;c.save();c.fillStyle='rgba(255,255,255,.96)';c.strokeStyle='#35566d';c.lineWidth=1;c.beginPath();c.roundRect(x,y,lw,lh,4);c.fill();c.stroke();c.fillStyle='#162f42';c.textAlign='center';c.font='700 12px Aptos,Segoe UI,Arial';c.fillText(String(sku),x+lw/2,y+15);drawBarcodeGlyph(c,x+lw*.22,y+22,lw*.56,10,'#1d3445');c.restore()}
+function lerp2(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+function bilerp(p00,p10,p11,p01,u,v){const a=lerp2(p00,p10,u),b=lerp2(p01,p11,u);return lerp2(a,b,v)}
+function drawIsoSideLabel(c,quad,sku){const [p00,p10,p11,p01]=quad;const q0=bilerp(p00,p10,p11,p01,.24,.28),q1=bilerp(p00,p10,p11,p01,.68,.28),q2=bilerp(p00,p10,p11,p01,.68,.58),q3=bilerp(p00,p10,p11,p01,.24,.58);polygon(c,[q0,q1,q2,q3],'rgba(255,255,255,.96)','#35566d',.8);const cx=(q0[0]+q1[0]+q2[0]+q3[0])/4,cy=(q0[1]+q1[1]+q2[1]+q3[1])/4;const hx=[(q1[0]-q0[0]+q2[0]-q3[0])/2,(q1[1]-q0[1]+q2[1]-q3[1])/2];const vx=[(q3[0]-q0[0]+q2[0]-q1[0])/2,(q3[1]-q0[1]+q2[1]-q1[1])/2];const ang=Math.atan2(hx[1],hx[0]);const hw=Math.hypot(hx[0],hx[1]),vh=Math.hypot(vx[0],vx[1]);c.save();c.translate(cx,cy);c.rotate(ang);c.fillStyle='#162f42';c.textAlign='center';c.font='700 11px Aptos,Segoe UI,Arial';c.fillText(String(sku),0,-2);drawBarcodeGlyph(c,-hw*.22,6,hw*.44,8,'#1d3445');c.restore()}
 // Physical axes: X=box length (left-to-right in TOP/FRONT),
 // Y=box width (back-to-front in TOP), Z=box height (up).
 // TOP bottom edge is FRONT at Y=BW; TOP right edge is RIGHT SIDE at X=BL.
@@ -38,29 +46,42 @@ function drawOrtho(mode,result,box,item,scale){
   const ox=(w-dims[0]*scale)/2;
   const oy=m.top+(h-m.top-m.bottom-dims[1]*scale)/2;
   rectFilled(c,ox,oy,dims[0]*scale,dims[1]*scale,'#ffffff','#4d6e86');
+  const projected=[];
   if(result){
-    // Painter order from the far surface to the near one: TOP +Z, FRONT +Y, RIGHT SIDE +X.
     const segments=[...result.s].sort((a,b)=>a.p[depth]-b.p[depth]);
     for(const seg of segments){
-      const d=seg.o.split(',').map(k=>item['LWH'.indexOf(k)]);
-      const physicalW=seg.n[axes[0]]*d[axes[0]];
-      const physicalH=seg.n[axes[1]]*d[axes[1]];
-      // RIGHT SIDE must be unmirrored relative to the common front-right leading edge:
-      // Y=BW (front) is at the LEFT of SIDE, and Y=0 (back) is at its RIGHT.
+      const info=segPhysical(seg,item),d=info.dims;
+      const physicalW=seg.n[axes[0]]*d[axes[0]], physicalH=seg.n[axes[1]]*d[axes[1]];
       const horizontal=mode==='SIDE'?(box[1]-seg.p[1]-physicalW):seg.p[axes[0]];
       const x=ox+horizontal*scale;
       const vertical=mode==='TOP'?seg.p[1]:(dims[1]-seg.p[axes[1]]-physicalH);
       const y=oy+vertical*scale;
+      const physicalDepth=info.span[depth];
+      const touchesVisibleFace=(seg.p[depth]+physicalDepth)>=box[depth]-1e-6;
+      projected.push({seg,info,x,y,w:physicalW*scale,h:physicalH*scale,touchesVisibleFace,physicalW,physicalH});
       c.save();c.beginPath();c.rect(ox,oy,dims[0]*scale,dims[1]*scale);c.clip();
       rectFilled(c,x,y,physicalW*scale,physicalH*scale,color(seg.id,.1),'#35596d');
-      for(let i=1;i<seg.n[axes[0]]&&i<200;i++)
-        line(c,x+i*d[axes[0]]*scale,y,x+i*d[axes[0]]*scale,y+physicalH*scale,'#244c6c77',.55);
-      for(let i=1;i<seg.n[axes[1]]&&i<200;i++)
-        line(c,x,y+i*d[axes[1]]*scale,x+physicalW*scale,y+i*d[axes[1]]*scale,'#244c6c77',.55);
+      for(let i=1;i<seg.n[axes[0]]&&i<200;i++) line(c,x+i*d[axes[0]]*scale,y,x+i*d[axes[0]]*scale,y+physicalH*scale,'rgba(23,62,99,.32)',.85);
+      for(let i=1;i<seg.n[axes[1]]&&i<200;i++) line(c,x,y+i*d[axes[1]]*scale,x+physicalW*scale,y+i*d[axes[1]]*scale,'rgba(23,62,99,.32)',.85);
       c.restore();
+    }
+    // Hidden lines for segments not on the visible outer face.
+    for(const pseg of projected.filter(s=>!s.touchesVisibleFace)){
+      const seg=pseg.seg,d=pseg.info.dims;
+      c.save();c.beginPath();c.rect(ox,oy,dims[0]*scale,dims[1]*scale);c.clip();
+      c.strokeStyle='rgba(64,106,138,.65)';c.lineWidth=.9;c.setLineDash([4,3]);c.strokeRect(pseg.x,pseg.y,pseg.w,pseg.h);
+      for(let i=1;i<seg.n[axes[0]]&&i<120;i++) line(c,pseg.x+i*d[axes[0]]*scale,pseg.y,pseg.x+i*d[axes[0]]*scale,pseg.y+pseg.h,'rgba(64,106,138,.55)',.8,[3,3]);
+      for(let i=1;i<seg.n[axes[1]]&&i<120;i++) line(c,pseg.x,pseg.y+i*d[axes[1]]*scale,pseg.x+pseg.w,pseg.y+i*d[axes[1]]*scale,'rgba(64,106,138,.55)',.8,[3,3]);
+      c.restore();
+    }
+    // Quantity badges.
+    for(const pseg of projected){
+      if(pseg.w<26||pseg.h<18) continue;
+      drawBadge(c,pseg.x+pseg.w/2,pseg.y+pseg.h/2,pseg.info.qty);
     }
   }
   c.strokeStyle='#3c5f78';c.lineWidth=1.5;c.strokeRect(ox,oy,dims[0]*scale,dims[1]*scale);
+  if(mode==='SIDE') drawSideLabelOrtho(c,ox,oy,dims[0]*scale,dims[1]*scale,$('sku-input').value.trim());
   c.font='600 12px Aptos,Segoe UI,Arial';c.fillStyle='#516b7c';c.textAlign='center';
   c.fillText(`${fmt(dims[0])} in`,ox+dims[0]*scale/2,oy+dims[1]*scale+19);
   c.save();c.translate(Math.max(12,ox-16),oy+dims[1]*scale/2);c.rotate(-Math.PI/2);
@@ -75,12 +96,7 @@ function drawIso(result,box,item){
   const {c,w,h}=ctx,[BL,BW,BH]=box;
   const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
   const center=[BL/2,BW/2,BH/2];
-  const project=p=>{
-    const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2];
-    // Screen right points toward +X and -Y. Screen down has -Z.
-    // Thus FRONT (+Y) extends left of the shared edge, RIGHT SIDE (+X) extends right.
-    return [x*cy-y*sy,(x*sy+y*cy)*sp-z*cp];
-  };
+  const project=p=>{const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2];return [x*cy-y*sy,(x*sy+y*cy)*sp-z*cp]};
   const depth=p=>{const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2];return (x*sy+y*cy)*cp+z*sp};
   const vertices=[[0,0,0],[BL,0,0],[0,BW,0],[BL,BW,0],[0,0,BH],[BL,0,BH],[0,BW,BH],[BL,BW,BH]];
   const corners=vertices.map(project);
@@ -91,36 +107,37 @@ function drawIso(result,box,item){
   if(result){
     const faces=[];
     for(const seg of result.s){
-      const ds=seg.o.split(',').map(k=>item['LWH'.indexOf(k)]),p=seg.p;
-      const e=seg.n.map((n,j)=>n*ds[j]);
+      const info=segPhysical(seg,item),p=seg.p,e=info.span;
       const x=p[0],y=p[1],z=p[2],X=x+e[0],Y=y+e[1],Z=z+e[2];
       const fdefs=[
-        {axis:0,side:sy>=0?X:x,vertices:a=>[[a,y,z],[a,Y,z],[a,Y,Z],[a,y,Z]],a:1,b:2,shade:-.11},
-        {axis:1,side:cy>=0?Y:y,vertices:a=>[[x,a,z],[X,a,z],[X,a,Z],[x,a,Z]],a:0,b:2,shade:-.05},
-        {axis:2,side:sp>=0?Z:z,vertices:a=>[[x,y,a],[X,y,a],[X,Y,a],[x,Y,a]],a:0,b:1,shade:.17}
+        {name:'right',axis:0,side:sy>=0?X:x,vertices:a=>[[a,y,z],[a,Y,z],[a,Y,Z],[a,y,Z]],a:1,b:2,shade:-.10},
+        {name:'front',axis:1,side:cy>=0?Y:y,vertices:a=>[[x,a,z],[X,a,z],[X,a,Z],[x,a,Z]],a:0,b:2,shade:-.03},
+        {name:'top',axis:2,side:sp>=0?Z:z,vertices:a=>[[x,y,a],[X,y,a],[X,Y,a],[x,Y,a]],a:0,b:1,shade:.14}
       ];
       for(const f of fdefs){
         const vs=f.vertices(f.side),grid=[];
-        for(let i=1;i<seg.n[f.a]&&i<140;i++){
-          const a=[...vs[0]],b=[...vs[0]];
-          a[f.a]=p[f.a]+i*ds[f.a];b[f.a]=a[f.a];b[f.b]=p[f.b]+e[f.b];grid.push([a,b]);
-        }
-        for(let i=1;i<seg.n[f.b]&&i<140;i++){
-          const a=[...vs[0]],b=[...vs[0]];
-          a[f.b]=p[f.b]+i*ds[f.b];b[f.b]=a[f.b];b[f.a]=p[f.a]+e[f.a];grid.push([a,b]);
-        }
+        for(let i=1;i<seg.n[f.a]&&i<140;i++){const a=[...vs[0]],b=[...vs[0]];a[f.a]=p[f.a]+i*info.dims[f.a];b[f.a]=a[f.a];b[f.b]=p[f.b]+e[f.b];grid.push([a,b]);}
+        for(let i=1;i<seg.n[f.b]&&i<140;i++){const a=[...vs[0]],b=[...vs[0]];a[f.b]=p[f.b]+i*info.dims[f.b];b[f.b]=a[f.b];b[f.a]=p[f.a]+e[f.a];grid.push([a,b]);}
         const faceCenter=vs[0].map((_,i)=>vs.reduce((sum,v)=>sum+v[i],0)/4);
-        faces.push({distance:depth(faceCenter),vs,grid,id:seg.id,shade:f.shade});
+        faces.push({distance:depth(faceCenter),vs,grid,id:seg.id,shade:f.shade,faceName:f.name,qty:info.qty,center:[x+e[0]/2,y+e[1]/2,z+e[2]/2]});
       }
     }
     faces.sort((a,b)=>a.distance-b.distance);
+    for(const f of faces){polygon(c,f.vs.map(px),color(f.id,f.shade),'#385b71',.75);for(const [a,b] of f.grid)line(c,...px(a),...px(b),'rgba(23,62,99,.38)',.7);}
+    // badges on visible top/front/right faces once per segment
+    const done=new Set();
     for(const f of faces){
-      polygon(c,f.vs.map(px),color(f.id,f.shade),'#385b71',.45);
-      for(const [a,b] of f.grid)line(c,...px(a),...px(b),'#173e635a',.45);
+      const key=f.id+'-'+f.qty;
+      if(done.has(key)) continue;
+      if(!['top','front','right'].includes(f.faceName)) continue;
+      const pt=px(f.center); drawBadge(c,pt[0],pt[1],f.qty); done.add(key);
     }
   }
   const outlines=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
   for(const [a,b] of outlines)line(c,...px(vertices[a]),...px(vertices[b]),'#39586f',1.2,[4,3]);
+  // reference label on the visible right side face of the box
+  const rightQuad=[px([BL,0,0]),px([BL,BW,0]),px([BL,BW,BH]),px([BL,0,BH])];
+  drawIsoSideLabel(c,rightQuad,$('sku-input').value.trim());
   c.font='11px Aptos,Segoe UI,Arial';c.fillStyle='#5a7789';c.textAlign='center';
   c.fillText(`${fmt(BL)} × ${fmt(BW)} × ${fmt(BH)} in`,w/2,h-8);
 }
