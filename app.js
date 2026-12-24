@@ -48,42 +48,105 @@ function drawOrtho(mode,result,box,item,scale){
   const ox=(w-dims[0]*scale)/2;
   const oy=m.top+(h-m.top-m.bottom-dims[1]*scale)/2;
   rectFilled(c,ox,oy,dims[0]*scale,dims[1]*scale,'#ffffff','#4d6e86');
-  const projected=[];
+  const ps=[];
   if(result){
-    const segments=[...result.s].sort((a,b)=>a.p[depth]-b.p[depth]);
-    for(const seg of segments){
+    for(const seg of result.s){
       const info=segPhysical(seg,item),d=info.dims;
-      const physicalW=seg.n[axes[0]]*d[axes[0]], physicalH=seg.n[axes[1]]*d[axes[1]];
-      const horizontal=mode==='SIDE'?(box[1]-seg.p[1]-physicalW):seg.p[axes[0]];
-      const x=ox+horizontal*scale;
-      const vertical=mode==='TOP'?seg.p[1]:(dims[1]-seg.p[axes[1]]-physicalH);
-      const y=oy+vertical*scale;
-      const physicalDepth=info.span[depth];
-      const touchesVisibleFace=(seg.p[depth]+physicalDepth)>=box[depth]-1e-6;
-      projected.push({seg,info,x,y,w:physicalW*scale,h:physicalH*scale,touchesVisibleFace,physicalW,physicalH});
+      const pw=info.span[axes[0]],ph=info.span[axes[1]];
+      const u=mode==='SIDE'?box[1]-seg.p[1]-pw:seg.p[axes[0]];
+      const v=mode==='TOP'?seg.p[1]:dims[1]-seg.p[axes[1]]-ph;
+      const near=seg.p[depth]+info.span[depth];
+      ps.push({seg,info,u0:u,v0:v,u1:u+pw,v1:v+ph,near,x:ox+u*scale,y:oy+v*scale,w:pw*scale,h:ph*scale});
+    }
+    const byDepth=[...ps].sort((a,b)=>a.near-b.near);
+    // Solid visible faces and their real unit seams, furthest first.
+    for(const p of byDepth){
+      const {seg,info}=p,d=info.dims;
       c.save();c.beginPath();c.rect(ox,oy,dims[0]*scale,dims[1]*scale);c.clip();
-      rectFilled(c,x,y,physicalW*scale,physicalH*scale,color(seg.id,.1),'#35596d');
-      for(let i=1;i<seg.n[axes[0]]&&i<200;i++) line(c,x+i*d[axes[0]]*scale,y,x+i*d[axes[0]]*scale,y+physicalH*scale,'rgba(23,62,99,.32)',.85);
-      for(let i=1;i<seg.n[axes[1]]&&i<200;i++) line(c,x,y+i*d[axes[1]]*scale,x+physicalW*scale,y+i*d[axes[1]]*scale,'rgba(23,62,99,.32)',.85);
+      rectFilled(c,p.x,p.y,p.w,p.h,color(seg.id,.1),'#35596d');
+      for(let i=1;i<seg.n[axes[0]]&&i<200;i++)line(c,p.x+i*d[axes[0]]*scale,p.y,p.x+i*d[axes[0]]*scale,p.y+p.h,'rgba(23,62,99,.4)',.7);
+      for(let i=1;i<seg.n[axes[1]]&&i<200;i++)line(c,p.x,p.y+i*d[axes[1]]*scale,p.x+p.w,p.y+i*d[axes[1]]*scale,'rgba(23,62,99,.4)',.7);
       c.restore();
     }
-    // Hidden lines for segments not on the visible outer face.
-    for(const pseg of projected.filter(s=>!s.touchesVisibleFace)){
-      const seg=pseg.seg,d=pseg.info.dims;
-      c.save();c.beginPath();c.rect(ox,oy,dims[0]*scale,dims[1]*scale);c.clip();
-      c.strokeStyle='rgba(64,106,138,.65)';c.lineWidth=.9;c.setLineDash([4,3]);c.strokeRect(pseg.x,pseg.y,pseg.w,pseg.h);
-      for(let i=1;i<seg.n[axes[0]]&&i<120;i++) line(c,pseg.x+i*d[axes[0]]*scale,pseg.y,pseg.x+i*d[axes[0]]*scale,pseg.y+pseg.h,'rgba(64,106,138,.55)',.8,[3,3]);
-      for(let i=1;i<seg.n[axes[1]]&&i<120;i++) line(c,pseg.x,pseg.y+i*d[axes[1]]*scale,pseg.x+pseg.w,pseg.y+i*d[axes[1]]*scale,'rgba(64,106,138,.55)',.8,[3,3]);
-      c.restore();
+    // PPT/V14 behavior: ONLY hidden segment-outline edges. Split each outline
+    // at nearer silhouettes and dash just the obscured portion of the edge.
+    const eps=1e-6;
+    function hiddenEdge(p,ua,va,ub,vb){
+      const du=ub-ua,dv=vb-va;if(Math.abs(du)+Math.abs(dv)<eps)return;
+      const cuts=[0,1];
+      for(const other of ps){
+        if(other===p||other.near<=p.near+eps)continue;
+        if(Math.abs(du)>eps)for(const bound of [other.u0,other.u1]){const t=(bound-ua)/du;if(t>eps&&t<1-eps)cuts.push(t)}
+        if(Math.abs(dv)>eps)for(const bound of [other.v0,other.v1]){const t=(bound-va)/dv;if(t>eps&&t<1-eps)cuts.push(t)}
+      }
+      cuts.sort((a,b)=>a-b);
+      for(let i=1;i<cuts.length;i++){
+        const lo=cuts[i-1],hi=cuts[i];if(hi-lo<eps)continue;
+        const mid=(lo+hi)/2,u=ua+du*mid,v=va+dv*mid;
+        const hidden=ps.some(o=>o!==p&&o.near>p.near+eps&&u>o.u0+eps&&u<o.u1-eps&&v>o.v0+eps&&v<o.v1-eps);
+        if(hidden)line(c,ox+(ua+du*lo)*scale,oy+(va+dv*lo)*scale,ox+(ua+du*hi)*scale,oy+(va+dv*hi)*scale,'rgba(52,98,132,.68)',.95,[5,4]);
+      }
     }
-    // Quantity badges.
-    for(const pseg of (mode==='TOP'?projected:[])){
-      if(pseg.w<26||pseg.h<18) continue;
-      drawBadge(c,pseg.x+pseg.w/2,pseg.y+pseg.h/2,pseg.info.qty);
+    for(const p of ps){hiddenEdge(p,p.u0,p.v0,p.u1,p.v0);hiddenEdge(p,p.u1,p.v0,p.u1,p.v1);hiddenEdge(p,p.u1,p.v1,p.u0,p.v1);hiddenEdge(p,p.u0,p.v1,p.u0,p.v0)}
+    // Find a badge center INSIDE a genuinely visible section, not its
+    // total projected bounding box. No labels for fully occluded segments.
+    const labelZone=mode==='SIDE'?{
+      x0:ox+dims[0]*scale*.29,x1:ox+dims[0]*scale*.71,
+      y0:oy+dims[1]*scale*.35,y1:oy+dims[1]*scale*.61}:null;
+    const frontmost=(u,v)=>{let win=null;for(const p of ps){if(u<p.u0+eps||u>p.u1-eps||v<p.v0+eps||v>p.v1-eps)continue;if(!win||p.near>win.near+eps)win=p;}return win};
+    for(const p of ps){
+      const text=String(p.info.qty),testWidth=Math.max(25,12+text.length*8),testHeight=18;
+      const marginX=testWidth/2+2,marginY=testHeight/2+2;
+      const tooSmall=p.w<testWidth+3||p.h<testHeight+2;
+      let best=null,bestScore=-1e9;
+      const step=Math.max(4,Math.min(9,scale*.22));
+      if(!tooSmall)for(let yy=p.y+marginY;yy<=p.y+p.h-marginY+.01;yy+=step){
+        for(let xx=p.x+marginX;xx<=p.x+p.w-marginX+.01;xx+=step){
+          if(labelZone&&xx+marginX>labelZone.x0&&xx-marginX<labelZone.x1&&yy+marginY>labelZone.y0&&yy-marginY<labelZone.y1)continue;
+          let allVisible=true;
+          for(const [dx,dy] of [[0,0],[-marginX,0],[marginX,0],[0,-marginY],[0,marginY],[-marginX,-marginY],[marginX,-marginY],[-marginX,marginY],[marginX,marginY]]){
+            const u=(xx+dx-ox)/scale,v=(yy+dy-oy)/scale;
+            if(frontmost(u,v)!==p){allVisible=false;break}
+          }
+          if(!allVisible)continue;
+          const score=-Math.hypot((xx-(p.x+p.w/2))/Math.max(1,p.w),(yy-(p.y+p.h/2))/Math.max(1,p.h));
+          if(score>bestScore){bestScore=score;best=[xx,yy]}
+        }
+      }
+      if(best){drawBadge(c,best[0],best[1],p.info.qty)}
+      else if(mode==='TOP' && p.w>=26 && p.h>2){
+        // Very thin visible strips cannot fit a badge in their footprint.
+        // Use a short leader into the unoccupied part of the box instead.
+        const midX=p.x+p.w/2, targetY=p.y+p.h/2;
+        const candidates=[p.y+p.h+15,p.y-15];
+        for(const yy of candidates){
+          if(yy<oy+12||yy>oy+dims[1]*scale-12)continue;
+          const u=(midX-ox)/scale,v=(yy-oy)/scale;
+          if(frontmost(u,v))continue;
+          line(c,midX,targetY,midX,yy+(yy>targetY?-10:10),'rgba(52,98,132,.75)',.95);
+          drawBadge(c,midX,yy,p.info.qty);
+          break;
+        }
+      }
+      else if(mode==='SIDE' && p.h>=26 && p.w>3){
+        // A visible narrow strip may need a callout beside its outline.
+        // Place that callout only in empty projected carton space.
+        const centerY=p.y+p.h/2,fromX=p.x+p.w/2;
+        const labelHalf=Math.max(15,6+text.length*4);
+        for(const xx of [p.x-labelHalf-6,p.x+p.w+labelHalf+6]){
+          if(xx-labelHalf<ox+3||xx+labelHalf>ox+dims[0]*scale-3)continue;
+          const u=(xx-ox)/scale,v=(centerY-oy)/scale;
+          if(frontmost(u,v))continue;
+          const edgeX=xx<fromX?p.x:p.x+p.w;
+          line(c,fromX,centerY,edgeX+(xx<fromX?-2:2),centerY,'rgba(52,98,132,.75)',.95);
+          drawBadge(c,xx,centerY,p.info.qty);
+          break;
+        }
+      }
     }
   }
   c.strokeStyle='#3c5f78';c.lineWidth=1.5;c.strokeRect(ox,oy,dims[0]*scale,dims[1]*scale);
-  if(mode==='SIDE') drawSideLabelOrtho(c,ox,oy,dims[0]*scale,dims[1]*scale,$('sku-input').value.trim());
+  if(mode==='SIDE')drawSideLabelOrtho(c,ox,oy,dims[0]*scale,dims[1]*scale,$('sku-input').value.trim());
   c.font='600 12px Aptos,Segoe UI,Arial';c.fillStyle='#516b7c';c.textAlign='center';
   c.fillText(`${fmt(dims[0])} in`,ox+dims[0]*scale/2,oy+dims[1]*scale+19);
   c.save();c.translate(Math.max(12,ox-16),oy+dims[1]*scale/2);c.rotate(-Math.PI/2);
