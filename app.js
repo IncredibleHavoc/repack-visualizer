@@ -2,7 +2,7 @@
 // Read-only viewer: all recipes are prepared and published offline.
 const COLORS={M:'#4b8bb6',S1:'#d77780',S2:'#d59d53',S3:'#9d7dc1'};
 const $ = (id)=>document.getElementById(id);
-let dataset=null, current=null, boxType='X',viewMode='suggested',activeResult=null,activeItemDims=null,yaw=0.80,pitch=0.55,zoom=1,renderScheduled=false;
+let dataset=null, current=null, boxType='X',viewMode='suggested',activeResult=null,activeItemDims=null,yaw=0.80,pitch=0.43,zoom=1.10,renderScheduled=false;
 const canvases={TOP:$('top-canvas'),FRONT:$('front-canvas'),SIDE:$('side-canvas'),ISOMETRIC:$('iso-canvas')};
 const fmt=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:3});
 function notice(msg,isError=false){$('notice').textContent=msg;$('notice').className='notice'+(isError?' error':'');}
@@ -155,7 +155,7 @@ function drawOrtho(mode,result,box,item,scale){
 // Camera basis points from +X, +Y, +Z toward the box center:
 // Front is +Y, RIGHT SIDE is +X; Z is always positive UP.
 // The common front-right vertical edge (X=BL,Y=BW) is leading and centered.
-const INITIAL_YAW=0.8,INITIAL_PITCH=0.55;
+const INITIAL_YAW=0.80,INITIAL_PITCH=0.43,INITIAL_ZOOM=1.10;
 function drawIso(result,box,item){
   const ctx=canvasContext(canvases.ISOMETRIC);if(!ctx)return;
   const {c,w,h}=ctx,[BL,BW,BH]=box;
@@ -345,7 +345,7 @@ function lookup(input){
   $('viewer').classList.remove('hidden');$('notice').className='notice hidden';showBox(boxType);const url=new URL(location.href);url.searchParams.set('sku',clean);history.replaceState(null,'',url.pathname+url.search)}
 $('search-form').addEventListener('submit',e=>{e.preventDefault();lookup($('sku-input').value)});
 document.querySelectorAll('.box-choice').forEach(el=>el.addEventListener('click',()=>{if(current)showBox(el.dataset.box)}));
-$('reset-view').addEventListener('click',()=>{yaw=INITIAL_YAW;pitch=INITIAL_PITCH;zoom=1;scheduleRedraw()});
+$('reset-view').addEventListener('click',()=>{yaw=INITIAL_YAW;pitch=INITIAL_PITCH;zoom=INITIAL_ZOOM;scheduleRedraw()});
 $('full-screen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('packout-sheet').requestFullscreen()}catch(e){notice('Full-screen display is not supported in this browser.',true)}});
 let dragging=false,lastPoint=null;
 $('iso-canvas').addEventListener('pointerdown',e=>{dragging=true;lastPoint=[e.clientX,e.clientY];e.target.setPointerCapture(e.pointerId)});
