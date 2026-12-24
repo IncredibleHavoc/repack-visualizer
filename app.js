@@ -398,7 +398,7 @@ $('reset-view').addEventListener('click',()=>{yaw=INITIAL_YAW;pitch=INITIAL_PITC
 $('full-screen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('packout-sheet').requestFullscreen()}catch(e){notice('Full-screen display is not supported in this browser.',true)}});
 let dragging=false,lastPoint=null;
 $('iso-canvas').addEventListener('pointerdown',e=>{dragging=true;lastPoint=[e.clientX,e.clientY];e.target.setPointerCapture(e.pointerId)});
-$('iso-canvas').addEventListener('pointermove',e=>{if(!dragging||!lastPoint)return;yaw+=(e.clientX-lastPoint[0])*.009;pitch=Math.max(.12,Math.min(1.45,pitch+(e.clientY-lastPoint[1])*.007));lastPoint=[e.clientX,e.clientY];scheduleRedraw()});
+$('iso-canvas').addEventListener('pointermove',e=>{if(!dragging||!lastPoint)return;yaw-=(e.clientX-lastPoint[0])*.009;pitch=Math.max(.12,Math.min(1.45,pitch+(e.clientY-lastPoint[1])*.007));lastPoint=[e.clientX,e.clientY];scheduleRedraw()});
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])$('iso-canvas').addEventListener(evt,()=>{dragging=false;lastPoint=null});
 $('iso-canvas').addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(2.8,Math.max(.55,zoom*(e.deltaY>0?.9:1.1)));scheduleRedraw()},{passive:false});
 // ZXing decodes common 1D product barcodes in Safari, Chrome, and other browsers.
