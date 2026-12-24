@@ -16,12 +16,58 @@ function rectFilled(c,x,y,w,h,fill,stroke){c.fillStyle=fill;c.fillRect(x,y,w,h);
 function segPhysical(seg,item){const dims=seg.o.split(',').map(k=>item['LWH'.indexOf(k)]);return {dims,span:seg.n.map((n,i)=>n*dims[i]),qty:seg.n.reduce((a,b)=>a*b,1)}}
 function drawBadge(c,x,y,text){const padX=7,padY=3;c.save();c.font='700 12px Aptos,Segoe UI,Arial';const tw=c.measureText(String(text)).width;const w=tw+padX*2,h=20,rx=x-w/2,ry=y-h/2;c.fillStyle='rgba(255,255,255,.88)';c.strokeStyle='rgba(37,67,88,.70)';c.lineWidth=.8;c.beginPath();c.roundRect(rx,ry,w,h,6);c.fill();c.stroke();c.fillStyle='#173b53';c.textAlign='center';c.textBaseline='middle';c.fillText(String(text),x,y+1);c.restore()}
 function drawBarcodeGlyph(c,x,y,w,h,color='#222'){const bars=[.06,.12,.16,.22,.31,.36,.42,.5,.57,.63,.71,.78,.84,.9];c.save();c.strokeStyle=color;for(const f of bars){const xx=x+w*f;c.lineWidth=(f*100%3===0)?1.6:1;c.beginPath();c.moveTo(xx,y);c.lineTo(xx,y+h);c.stroke()}c.restore()}
-function drawSideLabelOrtho(c,ox,oy,bw,bh,sku){const lw=Math.min(84,bw*.42),lh=Math.min(42,bh*.22),x=ox+bw*.5-lw/2,y=oy+bh*.48-lh/2;c.save();c.fillStyle='rgba(255,255,255,.96)';c.strokeStyle='#35566d';c.lineWidth=1;c.beginPath();c.roundRect(x,y,lw,lh,4);c.fill();c.stroke();c.fillStyle='#162f42';c.textAlign='center';c.font='700 12px Aptos,Segoe UI,Arial';c.fillText(String(sku),x+lw/2,y+15);drawBarcodeGlyph(c,x+lw*.22,y+22,lw*.56,10,'#1d3445');c.restore()}
-function lerp2(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
-function bilerp(p00,p10,p11,p01,u,v){const a=lerp2(p00,p10,u),b=lerp2(p01,p11,u);return lerp2(a,b,v)}
-// The right-side label reads from the front edge toward the back edge (-Y),
-// matching the natural upright exterior view at the default front-right camera.
-function drawIsoSideLabel(c,quad,sku){const [p00,p10,p11,p01]=quad;const q0=bilerp(p00,p10,p11,p01,.68,.28),q1=bilerp(p00,p10,p11,p01,.24,.28),q2=bilerp(p00,p10,p11,p01,.24,.58),q3=bilerp(p00,p10,p11,p01,.68,.58);polygon(c,[q0,q1,q2,q3],'rgba(255,255,255,.96)','#35566d',.8);const cx=(q0[0]+q1[0]+q2[0]+q3[0])/4,cy=(q0[1]+q1[1]+q2[1]+q3[1])/4;const hx=[(q1[0]-q0[0]+q2[0]-q3[0])/2,(q1[1]-q0[1]+q2[1]-q3[1])/2];const vx=[(q3[0]-q0[0]+q2[0]-q1[0])/2,(q3[1]-q0[1]+q2[1]-q1[1])/2];let ang=Math.atan2(hx[1],hx[0]);if(Math.cos(ang)<0)ang+=Math.PI;const hw=Math.hypot(hx[0],hx[1]),vh=Math.hypot(vx[0],vx[1]);c.save();c.translate(cx,cy);c.rotate(ang);c.fillStyle='#162f42';c.textAlign='center';c.font='700 11px Aptos,Segoe UI,Arial';c.fillText(String(sku),0,-2);drawBarcodeGlyph(c,-hw*.22,6,hw*.44,8,'#1d3445');c.restore();return [q0,q1,q2,q3]}
+// Single-sided 6 x 4 inch carton label. Ink and backing share ONE planar transform.
+const LABEL_WIDTH_IN=6, LABEL_HEIGHT_IN=4;
+let labelTexture=null,labelTextureSKU='';
+function getLabelTexture(sku){
+  if(labelTexture&&labelTextureSKU===sku)return labelTexture;
+  const canvas=document.createElement('canvas');canvas.width=600;canvas.height=400;
+  const g=canvas.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,600,400);
+  g.strokeStyle='#344d60';g.lineWidth=5;g.strokeRect(2.5,2.5,595,395);
+  g.fillStyle='#172e41';g.textAlign='center';g.textBaseline='middle';
+  g.font='bold 102px Aptos,Segoe UI,Arial';g.fillText(String(sku),300,160,535);
+  // Deterministic barcode-style reference bars; not a certified scannable encoding.
+  const text=String(sku);let seed=17;
+  for(const ch of text)seed=((seed*33+ch.charCodeAt(0))>>>0);
+  const bars=[];for(let i=0;i<70;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;bars.push((seed>>>28)%3+1)}
+  const total=bars.reduce((t,n)=>t+n,0)+bars.length;
+  let x=90;const unit=420/total;
+  for(let i=0;i<bars.length;i++){if(i%2===0)g.fillRect(x,230,bars[i]*unit,83);x+=(bars[i]+1)*unit}
+  labelTexture=canvas;labelTextureSKU=sku;return canvas;
+}
+// Exact affine map of a rectangular 6x4 decal onto the projected planar face.
+function paintPlanarLabel(c,texture,topLeft,topRight,bottomLeft){
+  const width=texture.width,height=texture.height;
+  c.save();
+  c.setTransform((topRight[0]-topLeft[0])/width,(topRight[1]-topLeft[1])/width,
+    (bottomLeft[0]-topLeft[0])/height,(bottomLeft[1]-topLeft[1])/height,
+    topLeft[0],topLeft[1]);
+  c.drawImage(texture,0,0);
+  c.restore();
+}
+function sideLabelBounds(box){
+  const [BL,BW,BH]=box,w=LABEL_WIDTH_IN,h=LABEL_HEIGHT_IN;
+  // Exterior +X face.  Horizontal ink direction follows -Y (front to back).
+  return {x:BL,frontY:(BW+w)/2,backY:(BW-w)/2,topZ:(BH+h)/2,bottomZ:(BH-h)/2};
+}
+function drawSideLabelOrtho(c,ox,oy,scale,box,sku){
+  const tex=getLabelTexture(sku),b=sideLabelBounds(box);
+  // SIDE reads left=Y high/front, right=Y low/back; Z high is upward.
+  const topLeft=[ox+(box[1]-b.frontY)*scale,oy+(box[2]-b.topZ)*scale];
+  const topRight=[ox+(box[1]-b.backY)*scale,topLeft[1]];
+  const bottomLeft=[topLeft[0],oy+(box[2]-b.bottomZ)*scale];
+  paintPlanarLabel(c,tex,topLeft,topRight,bottomLeft);
+}
+function drawIsoSideLabel(c,project,box,sku,sy){
+  // A real decal cannot be read through the carton or appear on the opposite face.
+  if(sy<=0.035)return null;
+  const b=sideLabelBounds(box),tex=getLabelTexture(sku);
+  const tl=project([b.x,b.frontY,b.topZ]),tr=project([b.x,b.backY,b.topZ]);
+  const bl=project([b.x,b.frontY,b.bottomZ]),br=project([b.x,b.backY,b.bottomZ]);
+  paintPlanarLabel(c,tex,tl,tr,bl);
+  return [tl,tr,br,bl];
+}
 // Physical axes: X=box length (left-to-right in TOP/FRONT),
 // Y=box width (back-to-front in TOP), Z=box height (up).
 // TOP bottom edge is FRONT at Y=BW; TOP right edge is RIGHT SIDE at X=BL.
@@ -90,9 +136,10 @@ function drawOrtho(mode,result,box,item,scale){
     for(const p of ps){hiddenEdge(p,p.u0,p.v0,p.u1,p.v0);hiddenEdge(p,p.u1,p.v0,p.u1,p.v1);hiddenEdge(p,p.u1,p.v1,p.u0,p.v1);hiddenEdge(p,p.u0,p.v1,p.u0,p.v0)}
     // Find a badge center INSIDE a genuinely visible section, not its
     // total projected bounding box. No labels for fully occluded segments.
-    const labelZone=mode==='SIDE'?{
-      x0:ox+dims[0]*scale*.29,x1:ox+dims[0]*scale*.71,
-      y0:oy+dims[1]*scale*.35,y1:oy+dims[1]*scale*.61}:null;
+    const physicalLabel=mode==='SIDE'?sideLabelBounds(box):null;
+    const labelZone=physicalLabel?{
+      x0:ox+(box[1]-physicalLabel.frontY)*scale,x1:ox+(box[1]-physicalLabel.backY)*scale,
+      y0:oy+(box[2]-physicalLabel.topZ)*scale,y1:oy+(box[2]-physicalLabel.bottomZ)*scale}:null;
     const frontmost=(u,v)=>{let win=null;for(const p of ps){if(u<p.u0+eps||u>p.u1-eps||v<p.v0+eps||v>p.v1-eps)continue;if(!win||p.near>win.near+eps)win=p;}return win};
     for(const p of ps){
       const text=String(p.info.qty),testWidth=Math.max(25,12+text.length*8),testHeight=18;
@@ -146,7 +193,7 @@ function drawOrtho(mode,result,box,item,scale){
     }
   }
   c.strokeStyle='#3c5f78';c.lineWidth=1.5;c.strokeRect(ox,oy,dims[0]*scale,dims[1]*scale);
-  if(mode==='SIDE')drawSideLabelOrtho(c,ox,oy,dims[0]*scale,dims[1]*scale,$('sku-input').value.trim());
+  if(mode==='SIDE')drawSideLabelOrtho(c,ox,oy,scale,box,$('sku-input').value.trim());
   c.font='600 12px Aptos,Segoe UI,Arial';c.fillStyle='#516b7c';c.textAlign='center';
   c.fillText(`${fmt(dims[0])} in`,ox+dims[0]*scale/2,oy+dims[1]*scale+19);
   c.save();c.translate(Math.max(12,ox-16),oy+dims[1]*scale/2);c.rotate(-Math.PI/2);
@@ -228,10 +275,9 @@ function drawIso(result,box,item){
   c.save();c.setTransform(1,0,0,1,0,0);c.putImageData(bitmap,0,0);c.restore();
   const edges=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
   for(const [a,b] of edges)line(c,...px(vertices[a]),...px(vertices[b]),'#39586f',1.2,[4,3]);
-  const rightQuad=[px([BL,0,0]),px([BL,BW,0]),px([BL,BW,BH]),px([BL,0,BH])];
-  const labelQuad=drawIsoSideLabel(c,rightQuad,$('sku-input').value.trim());
-  const labelBox=[Math.min(...labelQuad.map(p=>p[0]))-14,Math.min(...labelQuad.map(p=>p[1]))-12,
-                  Math.max(...labelQuad.map(p=>p[0]))+14,Math.max(...labelQuad.map(p=>p[1]))+12];
+  const labelQuad=drawIsoSideLabel(c,px,box,$('sku-input').value.trim(),sy);
+  const labelBox=labelQuad?[Math.min(...labelQuad.map(p=>p[0]))-6,Math.min(...labelQuad.map(p=>p[1]))-6,
+                  Math.max(...labelQuad.map(p=>p[0]))+6,Math.max(...labelQuad.map(p=>p[1]))+6]:null;
   // Badge candidates must have their ENTIRE footprint on visible pixels of the segment.
   for(let si=0;si<segs.length;si++){
     const qty=segPhysical(segs[si],item).qty;
@@ -245,7 +291,7 @@ function drawIso(result,box,item){
     let best=null,bestScore=-Infinity;
     for(let y=ty+hy;y<=by-hy;y+=step)for(let x=lx+hx;x<=rx-hx;x+=step){
       const screenX=x/ratio,screenY=y/ratio;
-      if(screenX>labelBox[0]&&screenX<labelBox[2]&&screenY>labelBox[1]&&screenY<labelBox[3])continue;
+      if(labelBox&&screenX>labelBox[0]&&screenX<labelBox[2]&&screenY>labelBox[1]&&screenY<labelBox[3])continue;
       let hit=0,n=0;
       for(let dy=-hy;dy<=hy;dy+=Math.max(2,Math.round(4*ratio)))for(let dx=-hx;dx<=hx;dx+=Math.max(2,Math.round(4*ratio))){
         const xx=Math.round(x+dx),yy=Math.round(y+dy);if(xx<0||yy<0||xx>=rw||yy>=rh)continue;
