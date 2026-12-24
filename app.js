@@ -2,7 +2,7 @@
 // Read-only viewer: all recipes are prepared and published offline.
 const COLORS={M:'#4b8bb6',S1:'#d77780',S2:'#d59d53',S3:'#9d7dc1'};
 const $ = (id)=>document.getElementById(id);
-let dataset=null, current=null, boxType='X',viewMode='suggested',activeResult=null,activeItemDims=null,yaw=2.35,pitch=0.55,zoom=1,renderScheduled=false;
+let dataset=null, current=null, boxType='X',viewMode='suggested',activeResult=null,activeItemDims=null,yaw=0.80,pitch=0.55,zoom=1,renderScheduled=false;
 const canvases={TOP:$('top-canvas'),FRONT:$('front-canvas'),SIDE:$('side-canvas'),ISOMETRIC:$('iso-canvas')};
 const fmt=x=>Number(x).toLocaleString('en-US',{maximumFractionDigits:3});
 function notice(msg,isError=false){$('notice').textContent=msg;$('notice').className='notice'+(isError?' error':'');}
@@ -12,60 +12,119 @@ function canvasContext(canvas){const rect=canvas.getBoundingClientRect(), dpr=Ma
 function line(c,x1,y1,x2,y2,stroke,width=1,dash=[]){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.setLineDash(dash);c.strokeStyle=stroke;c.lineWidth=width;c.stroke();c.setLineDash([])}
 function polygon(c,pts,fill,stroke='#39566a',weight=.65){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=weight;c.stroke()}}
 function rectFilled(c,x,y,w,h,fill,stroke){c.fillStyle=fill;c.fillRect(x,y,w,h);if(stroke){c.strokeStyle=stroke;c.lineWidth=1;c.strokeRect(x,y,w,h)}}
-function drawOrtho(mode,result,box,item){const canvas=canvases[mode],ctx=canvasContext(canvas);if(!ctx)return;const {c,w,h}=ctx;const margin={top:29,bottom:30,left:38,right:38};
-  const cfg=mode==='TOP'?{dims:[box[0],box[1]],axes:[0,1],depth:2,sort:(a,b)=>a.p[2]-b.p[2],x0:s=>s.p[0],y0:(s,sh,dims1)=>dims1-s.p[1]-sh}:
-             mode==='FRONT'?{dims:[box[0],box[2]],axes:[0,2],depth:1,sort:(a,b)=>b.p[1]-a.p[1],x0:s=>s.p[0],y0:(s,sh,dims1)=>dims1-s.p[2]-sh}:
-             {dims:[box[1],box[2]],axes:[1,2],depth:0,sort:(a,b)=>a.p[0]-b.p[0],x0:s=>s.p[1],y0:(s,sh,dims1)=>dims1-s.p[2]-sh};
-  const dims=cfg.dims;const scale=Math.min((w-margin.left-margin.right)/dims[0],(h-margin.top-margin.bottom)/dims[1]);const ox=(w-dims[0]*scale)/2,oy=margin.top+(h-margin.top-margin.bottom-dims[1]*scale)/2;
+// Physical axes: X=box length (left-to-right in TOP/FRONT),
+// Y=box width (back-to-front in TOP), Z=box height (up).
+// TOP bottom edge is FRONT at Y=BW; TOP right edge is RIGHT SIDE at X=BL.
+const ORTHO_MARGIN={top:29,bottom:30,left:38,right:38};
+function sharedOrthoScale(box){
+  // Exactly one pixels-per-inch value for all three orthographic projections.
+  // A mobile one-column layout and a desktop two-column layout use the same rule.
+  const definitions=[['TOP',box[0],box[1]],['FRONT',box[0],box[2]],['SIDE',box[1],box[2]]];
+  let scale=Infinity;
+  for(const [view,physicalW,physicalH] of definitions){
+    const r=canvases[view].getBoundingClientRect();
+    if(r.width<=0||r.height<=0)continue;
+    scale=Math.min(scale,(r.width-ORTHO_MARGIN.left-ORTHO_MARGIN.right)/physicalW,
+                         (r.height-ORTHO_MARGIN.top-ORTHO_MARGIN.bottom)/physicalH);
+  }
+  return Number.isFinite(scale)&&scale>0?scale:1;
+}
+function drawOrtho(mode,result,box,item,scale){
+  const canvas=canvases[mode],ctx=canvasContext(canvas);if(!ctx)return;
+  const {c,w,h}=ctx,m=ORTHO_MARGIN;
+  const dims=mode==='TOP'?[box[0],box[1]]:mode==='FRONT'?[box[0],box[2]]:[box[1],box[2]];
+  const axes=mode==='TOP'?[0,1]:mode==='FRONT'?[0,2]:[1,2];
+  const depth=mode==='TOP'?2:mode==='FRONT'?1:0;
+  const ox=(w-dims[0]*scale)/2;
+  const oy=m.top+(h-m.top-m.bottom-dims[1]*scale)/2;
   rectFilled(c,ox,oy,dims[0]*scale,dims[1]*scale,'#ffffff','#4d6e86');
   if(result){
-    const segments=[...result.s].sort(cfg.sort);
-    for(const s of segments){const orient=s.o.split(','),physical=orient.map(k=>item['LWH'.indexOf(k)]);const sw=s.n[cfg.axes[0]]*physical[cfg.axes[0]],sh=s.n[cfg.axes[1]]*physical[cfg.axes[1]];const x=ox+cfg.x0(s)*scale;const y=oy+cfg.y0(s,sh,dims[1])*scale;
+    // Painter order from the far surface to the near one: TOP +Z, FRONT +Y, RIGHT SIDE +X.
+    const segments=[...result.s].sort((a,b)=>a.p[depth]-b.p[depth]);
+    for(const seg of segments){
+      const d=seg.o.split(',').map(k=>item['LWH'.indexOf(k)]);
+      const physicalW=seg.n[axes[0]]*d[axes[0]];
+      const physicalH=seg.n[axes[1]]*d[axes[1]];
+      // RIGHT SIDE must be unmirrored relative to the common front-right leading edge:
+      // Y=BW (front) is at the LEFT of SIDE, and Y=0 (back) is at its RIGHT.
+      const horizontal=mode==='SIDE'?(box[1]-seg.p[1]-physicalW):seg.p[axes[0]];
+      const x=ox+horizontal*scale;
+      const vertical=mode==='TOP'?seg.p[1]:(dims[1]-seg.p[axes[1]]-physicalH);
+      const y=oy+vertical*scale;
       c.save();c.beginPath();c.rect(ox,oy,dims[0]*scale,dims[1]*scale);c.clip();
-      rectFilled(c,x,y,sw*scale,sh*scale,color(s.id,.1),'#35596d');
-      const maxLines=200;
-      for(let i=1;i<s.n[cfg.axes[0]]&&i<maxLines;i++)line(c,x+i*physical[cfg.axes[0]]*scale,y,x+i*physical[cfg.axes[0]]*scale,y+sh*scale,'#244c6c77',.55);
-      for(let i=1;i<s.n[cfg.axes[1]]&&i<maxLines;i++)line(c,x,y+i*physical[cfg.axes[1]]*scale,x+sw*scale,y+i*physical[cfg.axes[1]]*scale,'#244c6c77',.55);
+      rectFilled(c,x,y,physicalW*scale,physicalH*scale,color(seg.id,.1),'#35596d');
+      for(let i=1;i<seg.n[axes[0]]&&i<200;i++)
+        line(c,x+i*d[axes[0]]*scale,y,x+i*d[axes[0]]*scale,y+physicalH*scale,'#244c6c77',.55);
+      for(let i=1;i<seg.n[axes[1]]&&i<200;i++)
+        line(c,x,y+i*d[axes[1]]*scale,x+physicalW*scale,y+i*d[axes[1]]*scale,'#244c6c77',.55);
       c.restore();
     }
   }
   c.strokeStyle='#3c5f78';c.lineWidth=1.5;c.strokeRect(ox,oy,dims[0]*scale,dims[1]*scale);
-  c.font='600 12px Aptos,Segoe UI,Arial';c.fillStyle='#516b7c';c.textAlign='center';c.fillText(`${fmt(dims[0])} in`,ox+dims[0]*scale/2,oy+dims[1]*scale+19);
-  c.save();c.translate(Math.max(12,ox-16),oy+dims[1]*scale/2);c.rotate(-Math.PI/2);c.fillText(`${fmt(dims[1])} in`,0,0);c.restore();
+  c.font='600 12px Aptos,Segoe UI,Arial';c.fillStyle='#516b7c';c.textAlign='center';
+  c.fillText(`${fmt(dims[0])} in`,ox+dims[0]*scale/2,oy+dims[1]*scale+19);
+  c.save();c.translate(Math.max(12,ox-16),oy+dims[1]*scale/2);c.rotate(-Math.PI/2);
+  c.fillText(`${fmt(dims[1])} in`,0,0);c.restore();
 }
-function drawIso(result,box,item){const ctx=canvasContext(canvases.ISOMETRIC);if(!ctx)return;const {c,w,h}=ctx;const [BL,BW,BH]=box,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);const center=[BL/2,BW/2,BH/2];
-  const project=(p)=>{const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2];return [x*cy-y*sy,(x*sy+y*cy)*sp-z*cp]};
-  const corners=[[0,0,0],[BL,0,0],[0,BW,0],[BL,BW,0],[0,0,BH],[BL,0,BH],[0,BW,BH],[BL,BW,BH]].map(project);
-  const minX=Math.min(...corners.map(x=>x[0])),maxX=Math.max(...corners.map(x=>x[0])),minY=Math.min(...corners.map(x=>x[1])),maxY=Math.max(...corners.map(x=>x[1]));
+// Camera basis points from +X, +Y, +Z toward the box center:
+// Front is +Y, RIGHT SIDE is +X; Z is always positive UP.
+// The common front-right vertical edge (X=BL,Y=BW) is leading and centered.
+const INITIAL_YAW=0.8,INITIAL_PITCH=0.55;
+function drawIso(result,box,item){
+  const ctx=canvasContext(canvases.ISOMETRIC);if(!ctx)return;
+  const {c,w,h}=ctx,[BL,BW,BH]=box;
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const center=[BL/2,BW/2,BH/2];
+  const project=p=>{
+    const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2];
+    // Screen right points toward +X and -Y. Screen down has -Z.
+    // Thus FRONT (+Y) extends left of the shared edge, RIGHT SIDE (+X) extends right.
+    return [x*cy-y*sy,(x*sy+y*cy)*sp-z*cp];
+  };
+  const depth=p=>{const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2];return (x*sy+y*cy)*cp+z*sp};
+  const vertices=[[0,0,0],[BL,0,0],[0,BW,0],[BL,BW,0],[0,0,BH],[BL,0,BH],[0,BW,BH],[BL,BW,BH]];
+  const corners=vertices.map(project);
+  const minX=Math.min(...corners.map(v=>v[0])),maxX=Math.max(...corners.map(v=>v[0]));
+  const minY=Math.min(...corners.map(v=>v[1])),maxY=Math.max(...corners.map(v=>v[1]));
   const scale=Math.min((w-45)/(maxX-minX),(h-46)/(maxY-minY))*zoom;
   const px=p=>{const t=project(p);return [(t[0]-(minX+maxX)/2)*scale+w/2,(t[1]-(minY+maxY)/2)*scale+h/2+8]};
   if(result){
-    // Painter's algorithm for the three visible faces of each packing segment.
     const faces=[];
-    for(const s of result.s){const ds=s.o.split(',').map(k=>item['LWH'.indexOf(k)]),p=s.p,e=s.n.map((n,j)=>n*ds[j]);const x=p[0],y=p[1],z=p[2],X=x+e[0],Y=y+e[1],Z=z+e[2];
+    for(const seg of result.s){
+      const ds=seg.o.split(',').map(k=>item['LWH'.indexOf(k)]),p=seg.p;
+      const e=seg.n.map((n,j)=>n*ds[j]);
+      const x=p[0],y=p[1],z=p[2],X=x+e[0],Y=y+e[1],Z=z+e[2];
       const fdefs=[
-        {axis:0,side:sy>=0?X:x,vertices:(a)=>[[a,y,z],[a,Y,z],[a,Y,Z],[a,y,Z]],a:1,b:2,shade:-.11},
-        {axis:1,side:cy>=0?Y:y,vertices:(a)=>[[x,a,z],[X,a,z],[X,a,Z],[x,a,Z]],a:0,b:2,shade:-.05},
-        {axis:2,side:pitch>=0?Z:z,vertices:(a)=>[[x,y,a],[X,y,a],[X,Y,a],[x,Y,a]],a:0,b:1,shade:.17}];
-      for(const f of fdefs){const vs=f.vertices(f.side);let grid=[];
-        for(let i=1;i<s.n[f.a]&&i<140;i++){
-          const v1=[...vs[0]],v2=[...vs[0]];v1[f.a]=p[f.a]+i*ds[f.a];v2[f.a]=v1[f.a];v2[f.b]=p[f.b]+e[f.b];grid.push([v1,v2])
+        {axis:0,side:sy>=0?X:x,vertices:a=>[[a,y,z],[a,Y,z],[a,Y,Z],[a,y,Z]],a:1,b:2,shade:-.11},
+        {axis:1,side:cy>=0?Y:y,vertices:a=>[[x,a,z],[X,a,z],[X,a,Z],[x,a,Z]],a:0,b:2,shade:-.05},
+        {axis:2,side:sp>=0?Z:z,vertices:a=>[[x,y,a],[X,y,a],[X,Y,a],[x,Y,a]],a:0,b:1,shade:.17}
+      ];
+      for(const f of fdefs){
+        const vs=f.vertices(f.side),grid=[];
+        for(let i=1;i<seg.n[f.a]&&i<140;i++){
+          const a=[...vs[0]],b=[...vs[0]];
+          a[f.a]=p[f.a]+i*ds[f.a];b[f.a]=a[f.a];b[f.b]=p[f.b]+e[f.b];grid.push([a,b]);
         }
-        for(let i=1;i<s.n[f.b]&&i<140;i++){
-          const v1=[...vs[0]],v2=[...vs[0]];v1[f.b]=p[f.b]+i*ds[f.b];v2[f.b]=v1[f.b];v2[f.a]=p[f.a]+e[f.a];grid.push([v1,v2])
+        for(let i=1;i<seg.n[f.b]&&i<140;i++){
+          const a=[...vs[0]],b=[...vs[0]];
+          a[f.b]=p[f.b]+i*ds[f.b];b[f.b]=a[f.b];b[f.a]=p[f.a]+e[f.a];grid.push([a,b]);
         }
-        const ctr=vs[0].map((_,i)=>vs.reduce((n,v)=>n+v[i],0)/4);const distance=(ctr[0]-center[0])*sy+(ctr[1]-center[1])*cy+(ctr[2]-center[2])*sp;
-        faces.push({distance,vs,grid,id:s.id,shade:f.shade});
+        const faceCenter=vs[0].map((_,i)=>vs.reduce((sum,v)=>sum+v[i],0)/4);
+        faces.push({distance:depth(faceCenter),vs,grid,id:seg.id,shade:f.shade});
       }
     }
     faces.sort((a,b)=>a.distance-b.distance);
-    for(const f of faces){polygon(c,f.vs.map(px),color(f.id,f.shade),'#385b71',.45);for(const [a,b] of f.grid)line(c,...px(a),...px(b),'#173e635a',.45)}
+    for(const f of faces){
+      polygon(c,f.vs.map(px),color(f.id,f.shade),'#385b71',.45);
+      for(const [a,b] of f.grid)line(c,...px(a),...px(b),'#173e635a',.45);
+    }
   }
   const outlines=[[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]];
-  for(const [a,b] of outlines)line(c,...px([[0,0,0],[BL,0,0],[0,BW,0],[BL,BW,0],[0,0,BH],[BL,0,BH],[0,BW,BH],[BL,BW,BH]][a]),...px([[0,0,0],[BL,0,0],[0,BW,0],[BL,BW,0],[0,0,BH],[BL,0,BH],[0,BW,BH],[BL,BW,BH]][b]),'#39586f',1.2,[4,3]);
-  c.font='11px Aptos,Segoe UI,Arial';c.fillStyle='#5a7789';c.textAlign='center';c.fillText(`${fmt(BL)} × ${fmt(BW)} × ${fmt(BH)} in`,w/2,h-8);
+  for(const [a,b] of outlines)line(c,...px(vertices[a]),...px(vertices[b]),'#39586f',1.2,[4,3]);
+  c.font='11px Aptos,Segoe UI,Arial';c.fillStyle='#5a7789';c.textAlign='center';
+  c.fillText(`${fmt(BL)} × ${fmt(BW)} × ${fmt(BH)} in`,w/2,h-8);
 }
-function redraw(){if(!current)return;const box=dataset.boxes[boxType];for(const mode of ['TOP','FRONT','SIDE'])drawOrtho(mode,activeResult,box,activeItemDims||current.d);drawIso(activeResult,box,activeItemDims||current.d)}
+function redraw(){if(!current)return;const box=dataset.boxes[boxType],item=activeItemDims||current.d,scale=sharedOrthoScale(box);for(const mode of ['TOP','FRONT','SIDE'])drawOrtho(mode,activeResult,box,item,scale);drawIso(activeResult,box,item)}
 function scheduleRedraw(){if(renderScheduled)return;renderScheduled=true;requestAnimationFrame(()=>{renderScheduled=false;redraw()})}
 function wmsInfo(product){const code=String(product.wms_rp||'').trim().toUpperCase();const match=/^([XRZ])\s*(\d+)$/.exec(code);if(!match||Number(match[2])<1)return null;const box=match[1];return {box,qty:Number(match[2]),data:product.modes?.[box]?.wms||null}}
 function modeResult(mode,box){return mode==='wms'?(wmsInfo(current)?.data?.layout||null):(current.modes?.[box]?.suggested||current.b?.[box]||null)}
@@ -149,7 +208,7 @@ function lookup(input){
   $('viewer').classList.remove('hidden');$('notice').className='notice hidden';showBox(boxType);const url=new URL(location.href);url.searchParams.set('sku',clean);history.replaceState(null,'',url.pathname+url.search)}
 $('search-form').addEventListener('submit',e=>{e.preventDefault();lookup($('sku-input').value)});
 document.querySelectorAll('.box-choice').forEach(el=>el.addEventListener('click',()=>{if(current)showBox(el.dataset.box)}));
-$('reset-view').addEventListener('click',()=>{yaw=2.35;pitch=.55;zoom=1;scheduleRedraw()});
+$('reset-view').addEventListener('click',()=>{yaw=INITIAL_YAW;pitch=INITIAL_PITCH;zoom=1;scheduleRedraw()});
 $('full-screen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('packout-sheet').requestFullscreen()}catch(e){notice('Full-screen display is not supported in this browser.',true)}});
 let dragging=false,lastPoint=null;
 $('iso-canvas').addEventListener('pointerdown',e=>{dragging=true;lastPoint=[e.clientX,e.clientY];e.target.setPointerCapture(e.pointerId)});
