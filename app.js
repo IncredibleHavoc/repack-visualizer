@@ -40,7 +40,10 @@ function getLabelTexture(sku){
 function paintPlanarLabel(c,texture,topLeft,topRight,bottomLeft){
   const width=texture.width,height=texture.height;
   c.save();
-  c.setTransform((topRight[0]-topLeft[0])/width,(topRight[1]-topLeft[1])/width,
+  // Compose with the canvas DPR transform rather than replacing it.
+  // setTransform() would switch from device pixels to CSS pixels and displace
+  // the decal on high-density phone screens.
+  c.transform((topRight[0]-topLeft[0])/width,(topRight[1]-topLeft[1])/width,
     (bottomLeft[0]-topLeft[0])/height,(bottomLeft[1]-topLeft[1])/height,
     topLeft[0],topLeft[1]);
   c.drawImage(texture,0,0);
