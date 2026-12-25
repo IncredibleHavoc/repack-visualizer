@@ -1,49 +1,35 @@
-# Repack Packout Viewer
+# Repack Unified Application — Phase 2, UI scaffold v0.1
 
-Read-only static website, designed for **GitHub Pages**. No server, credentials, or Excel/PowerPoint installation is required for employees.
+This is a conservative additive update to the approved **Rev 4.8** GitHub Pages Packout Viewer.
 
-## Upload to GitHub
+## Install
 
-Upload `index.html`, `styles.css`, `app.js`, and `packouts.json` into your repository's root. Do not upload your full WMS extract, Excel optimizer, or private export script.
+Copy into the **root** of `IncredibleHavoc/repack-visualizer`:
+- `index.html` — modified: added unified navigation and two new sections
+- `app.js` — Rev 4.8 preserved; adds **one read-only dataset accessor** for Feedback
+- `feedback.css` — *new*, styles only the integrated navigation and additional sections
+- `feedback.js` — *new*, navigation, identifier lookup, baseline comparison, and explicit disconnected-state behavior
+- `manifest.webmanifest`, `repack-icon-180.png`, `repack-icon-192.png`, `repack-icon-512.png` — *new* Home Screen icon and standalone display metadata
 
-1. In the repository, navigate to **Settings → Pages**.
-2. Select **Deploy from a branch**; choose **main** and **/(root)**, then Save.
-3. The site will become available at `https://YOUR-USERNAME.github.io/repack-visualizer/`.
-4. Enter a SKU or scan a supported barcode to select a box and view TOP, FRONT, SIDE, and rotatable ISOMETRIC views.
+**Do not replace** your existing `styles.css` or `packouts.json`. They are intentionally excluded from this ZIP. Back up the live `index.html` and `app.js` before replacing them in GitHub. All original calculations, placements, label functions, and reverse horizontal swipe remain intact.
 
-## Published data
+## What works
 
-The bundled initial snapshot includes **12,724 SKUs**, from the available workbook, not the newer extraction mentioned after that workbook was created. The `packouts.json` contains only SKU, effective item dimensions, box identifiers, recommended quantities, utilization, orientations, packing recipes, and placement coordinates. It is public to all visitors (as is the entire site).
+- Packout tab: existing four-view renderer and SKU/ISBN scanning unchanged (Rev 4.8 source).
+- Feedback tab: keyboard-wedge-compatible text field for SKU/ISBN; resolves the same published JSON, including alternate identifiers and ambiguous ISBN detection; shows WMS box/quantity and Suggested quantity for the selected actual box; observation inputs.
+- Audit tab: shell for supervisor metrics and review queue; no fabricated counts.
+- Tab routes use `?section=packout|feedback|audit`, work on phones, support browser Back, and support iPhone Add to Home Screen.
 
-All calculations were performed **offline before publication**. Employees cannot recalculate or modify packing quantities in the browser. The snapshot was generated using the six-main-orientation + 108-strip-candidate algorithm, 5-unit standout rule, 2-inch height preference, and singleton-strip removal. The online renderer reads the precomputed placements.
+## Explicitly not implemented yet
 
-**Important:** Some values may differ from your latest edited XLSM or the newest WMS extraction. Validate known SKUs and physically verify proposed packouts before operational use.
+- **No authentication or role verification**. The Audit tab is visibly disconnected; it contains no sensitive records.
+- **No submission or data persistence.** `Submit observation` reports the missing integration; it does not store, export, or transmit the badge ID or other form entries. Do not use real employee badges at this stage.
+- **No SharePoint or Power Automate connector.** Deployment on public GitHub Pages by itself cannot securely authenticate against a privileged SharePoint list.
+- **No offline caching/service worker.** The standalone Home Screen appearance does not guarantee offline packout access.
 
-## Refreshing
+## Next integration gate
 
-Keep `build_packouts_private.py` on your own machine (outside the public repo). After you have a new approved `.xlsx` extract, generate a replacement `packouts.json` locally, verify known SKUs against Excel, then commit only the JSON file to GitHub. The script requires Python 3.9+ and uses the standard library.
-
-Example:
-
-```bash
-python build_packouts_private.py "SKU Export.xlsx" "packouts.json"
-```
-
-The extract needs header names `SKU`, `ITEM_LENGTH`, `ITEM_WIDTH`, `ITEM_HEIGHT`; optionally `G_FACTOR`. When using the legacy `Repack Packing Algo.xlsm`, it can read the `SKUs` sheet with its legacy columns instead. No SKU descriptions or extra WMS fields are exported.
-
-## Limitations
-
-- Camera scanning uses the browser's built-in `BarcodeDetector` where available; it is **not supported on every phone/browser**. Manual entry and keyboard-emulating handheld scanners work regardless. Camera requires HTTPS and permission.
-- To resolve scanned barcodes successfully, the barcode must equal an indexed SKU. Alternate UPC/ISBN-to-SKU mapping is **not included**.
-- Visualization reflects geometric placement from the recipe, not a physically tested packing method; compression is represented using effective height.
-- The first revision reproduces four views and colored strip placements. It is not yet a pixel-for-pixel reproduction of every V14 PowerPoint dimension line and package label.
-
-## ISBN/barcode lookup (V2)
-
-The search field accepts a SKU, ISBN, or exact vendor barcode from the approved ACS extract. Valid ISBN-10 identifiers are indexed as ISBN-13 equivalents. Duplicate identifiers return an ambiguity warning and require SKU entry. Mobile view order is Top, Front, Side, Isometric; desktop remains 2x2.
-
-The JSON belongs in the repository root, alongside `index.html` and `app.js`. The private generation scripts and original Excel extract must not be uploaded.
-
-
-## Revision 4.1 deployment
-Replace the repository-root `index.html`, `styles.css`, `app.js`, and `packouts.json` together. Do not replace the JSON alone. WMS defaults to its prescribed box and exact target quantity; Suggested uses independent box recipes. WMS warnings describe estimated thickness adjustments and unresolved layouts. Barcode scanning remains available.
+1. On the designated computer, scan a test badge into a plain text field and verify keyboard wedge + Enter/Tab suffix.
+2. Confirm tenant-approved Microsoft 365 identity model and Power Apps/SharePoint entitlements.
+3. Select a secure server-side/tenant-approved workflow (Power Apps or authorized API); do not expose secrets or privileged links in the public frontend.
+4. Use immutable submit records with server timestamps and separately authenticated supervisor review. Recipe snapshots are observations, not algorithm writes.

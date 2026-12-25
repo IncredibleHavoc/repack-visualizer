@@ -32,8 +32,8 @@ function getLabelTexture(sku){
   for(const ch of text)seed=((seed*33+ch.charCodeAt(0))>>>0);
   const bars=[];for(let i=0;i<70;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;bars.push((seed>>>28)%3+1)}
   const total=bars.reduce((t,n)=>t+n,0)+bars.length;
-  let x=230;const unit=140/total;
-for(let i=0;i<bars.length;i++){if(i%2===0)g.fillRect(x,230,bars[i]*unit,83);x+=(bars[i]+1)*unit}
+  let x=90;const unit=420/total;
+  for(let i=0;i<bars.length;i++){if(i%2===0)g.fillRect(x,230,bars[i]*unit,83);x+=(bars[i]+1)*unit}
   labelTexture=canvas;labelTextureSKU=sku;return canvas;
 }
 // Exact affine map of a rectangular 6x4 decal onto the projected planar face.
@@ -468,5 +468,6 @@ $('scan-button').addEventListener('click',async()=>{
 $('scanner-close').addEventListener('click',stopScan);
 $('scanner-modal').addEventListener('close',stopScan);
 
+window.repackDatasetSnapshot=()=>dataset;
 new ResizeObserver(scheduleRedraw).observe($('packout-sheet'));
 (async()=>{try{const response=await fetch('packouts.json',{cache:'no-cache'});if(!response.ok)throw new Error('Data unavailable ('+response.status+')');dataset=await response.json();if(!dataset.items||!dataset.boxes||!dataset.version)throw new Error('Invalid packout dataset');const sku=new URL(location.href).searchParams.get('sku');notice(`${fmt(Object.keys(dataset.items).length)} SKU records available. Enter a SKU to view its packing plan.`);if(sku)lookup(sku)}catch(e){notice('Could not load packout data. Ensure packouts.json is uploaded with the website files. '+e.message,true)}})();

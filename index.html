@@ -4,9 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#284d6b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Repack">
+  <link rel="apple-touch-icon" href="repack-icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <meta name="description" content="Repack packout visualization. Search a SKU or scan a barcode to view the packing plan.">
-  <title>Repack | Packout Viewer</title>
+  <title>Repack | Packout · Feedback · Audit</title>
   <link rel="stylesheet" href="styles.css?v=rev47-label-dprfix-1">
+  <link rel="stylesheet" href="feedback.css?v=unified-v01">
 </head>
 <body>
   <div class="app-shell">
@@ -14,7 +20,12 @@
       <div class="brand"><span class="brand-mark" aria-hidden="true">▣</span><span>REPACK <span class="brand-sub">PACKOUT</span></span></div>
       <div class="header-right"><span class="connection-indicator" aria-hidden="true"></span><span>PACKING VISUALIZER</span></div>
     </header>
-    <main>
+    <nav class="repack-nav" role="tablist" aria-label="Repack sections">
+      <button class="repack-tab active" data-repack-tab="packout" role="tab" aria-selected="true" type="button">Packout</button>
+      <button class="repack-tab" data-repack-tab="feedback" role="tab" aria-selected="false" type="button">Feedback</button>
+      <button class="repack-tab" data-repack-tab="audit" role="tab" aria-selected="false" type="button">Supervisor Audit</button>
+    </nav>
+    <main id="packout-main">
       <section class="search-bar" aria-label="Find an item">
         <form id="search-form" class="search-form" autocomplete="off">
           <label for="sku-input">SKU / ISBN</label>
@@ -51,6 +62,44 @@
         </section>
       </section>
     </main>
+    <section id="feedback-section" class="repack-content" hidden aria-label="Repack employee feedback">
+      <header class="repack-head"><h1>Employee Feedback</h1><p>Confirm an approved packout or report what physically fits.</p></header>
+      <div class="repack-status" role="status"><span aria-hidden="true">⚠</span><div><strong>Integration preview — not accepting employee submissions</strong>The existing packout data is read-only. Secure Microsoft 365 submission and badge identity are not yet connected. Use fictitious identifiers for testing.</div></div>
+      <div class="repack-layout">
+        <form id="feedback-form" class="repack-card" autocomplete="off">
+          <h2>Packout observation</h2>
+          <div class="repack-form-grid">
+            <div class="repack-field full"><label for="feedback-sku">SKU / ISBN</label><div style="display:flex;gap:8px"><input id="feedback-sku" placeholder="Scan or type SKU" maxlength="32" inputmode="numeric" style="min-width:0;flex:1"><button id="feedback-lookup" class="repack-btn" type="button">Lookup</button></div><small id="feedback-lookup-note" aria-live="polite">Scan or enter a SKU / ISBN to load its published packout baseline.</small></div>
+            <div class="repack-field"><label for="feedback-badge">Employee badge ID (test only)</label><input id="feedback-badge" placeholder="Use fictitious ID" maxlength="40"><small>No badge data is stored or transmitted.</small></div>
+            <div class="repack-field"><label for="feedback-box">Actual box</label><select id="feedback-box"><option value="X">X</option><option value="R">R</option><option value="Z">Z</option><option value="OTHER">Other / not listed</option></select></div>
+            <div class="repack-field"><label for="feedback-qty">Actual quantity (IPs)</label><input id="feedback-qty" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 22"></div>
+            <div class="repack-field"><label for="feedback-outcome">Observation</label><select id="feedback-outcome"><option value="Confirmed WMS">Confirmed WMS</option><option value="Confirmed Suggested">Confirmed Suggested</option><option value="Different quantity">Different quantity</option><option value="Different box">Different box</option><option value="Recipe impractical">Recipe impractical</option><option value="Measurement issue">Measurement issue</option><option value="Other">Other</option></select></div>
+            <div class="repack-field full"><label for="feedback-notes">Notes (optional)</label><textarea id="feedback-notes" maxlength="1000" placeholder="What happened during the physical packout?"></textarea></div>
+          </div>
+          <div class="repack-actions"><button class="repack-btn main" type="submit">Submit observation</button><button class="repack-btn" type="reset" id="feedback-reset">Clear</button></div>
+          <p id="feedback-message" class="repack-message" aria-live="polite"></p>
+        </form>
+        <aside class="repack-card" aria-label="Published comparison"><h2>Published baseline</h2>
+          <div class="repack-data-row"><span>Resolved SKU</span><b id="feedback-resolved">—</b></div>
+          <div class="repack-data-row"><span>WMS prescription</span><b id="feedback-wms">—</b></div>
+          <div class="repack-data-row"><span>Suggested (actual box)</span><b id="feedback-suggested">—</b></div>
+          <div class="repack-data-row"><span>Snapshot version</span><b id="feedback-version">—</b></div>
+          <p class="repack-hint">The published packout is a comparison baseline—not an editable record. Employee observations must never alter quantities or packing recipes automatically.</p>
+        </aside>
+      </div>
+    </section>
+    <section id="audit-section" class="repack-content" hidden aria-label="Supervisor audit">
+      <header class="repack-head"><h1>Supervisor Audit</h1><p>Review employee observations against WMS and Suggested packouts.</p></header>
+      <div class="repack-status" role="status"><span aria-hidden="true">⚠</span><div><strong>Requires Microsoft 365 supervisor authentication</strong>There is no live SharePoint connection or verified supervisor role. This page shows its planned layout only; no production submissions are accessible.</div></div>
+      <div class="repack-metric-grid">
+        <div class="repack-metric"><span>Pending review</span><strong>—</strong></div>
+        <div class="repack-metric"><span>Investigating</span><strong>—</strong></div>
+        <div class="repack-metric"><span>Verified discrepancies</span><strong>—</strong></div>
+      </div>
+      <div class="repack-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Submission review queue</h2><button type="button" class="repack-btn" id="audit-refresh">Check connection</button></div>
+      <div style="overflow-x:auto"><table class="repack-audit-table"><thead><tr><th>Submitted</th><th>SKU</th><th>WMS</th><th>Suggested</th><th>Actual</th><th>Status</th></tr></thead><tbody><tr><td colspan="6" class="repack-muted">No authenticated data source is connected.</td></tr></tbody></table></div>
+      <p class="repack-muted" id="audit-message" role="status">Future states: Pending → Investigating → Verified / Rejected → Incorporated (separate controlled process).</p></div>
+    </section>
     <footer class="page-footer">PACKOUT VIEWER · READ ONLY</footer>
   </div>
   <dialog id="scanner-modal" aria-label="Scan product barcode">
@@ -59,6 +108,7 @@
     <div class="scanner-target" aria-hidden="true"></div>
     <p id="scanner-note">Point your camera at a barcode. Camera permission is required.</p>
   </dialog>
-  <script src="app.js?v=rev47-label-dprfix-1" defer></script>
+  <script src="app.js?v=unified-v01" defer></script>
+  <script src="feedback.js?v=unified-v01" defer></script>
 </body>
 </html>
