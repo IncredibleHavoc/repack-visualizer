@@ -12,7 +12,7 @@
   <meta name="description" content="Repack packout visualization. Search a SKU or scan a barcode to view the packing plan.">
   <title>Repack | Packout · Feedback · Audit</title>
   <link rel="stylesheet" href="styles.css?v=rev47-label-dprfix-1">
-  <link rel="stylesheet" href="feedback.css?v=unified-v01">
+  <link rel="stylesheet" href="feedback.css?v=unified-v02">
 </head>
 <body>
   <div class="app-shell">
@@ -69,23 +69,20 @@
         <form id="feedback-form" class="repack-card" autocomplete="off">
           <h2>Packout observation</h2>
           <div class="repack-form-grid">
-            <div class="repack-field full"><label for="feedback-sku">SKU / ISBN</label><div style="display:flex;gap:8px"><input id="feedback-sku" placeholder="Scan or type SKU" maxlength="32" inputmode="numeric" style="min-width:0;flex:1"><button id="feedback-lookup" class="repack-btn" type="button">Lookup</button></div><small id="feedback-lookup-note" aria-live="polite">Scan or enter a SKU / ISBN to load its published packout baseline.</small></div>
+            <div class="repack-field full"><label for="feedback-sku">SKU / ISBN</label><div style="display:flex;gap:8px"><input id="feedback-sku" placeholder="Scan or type SKU" maxlength="32" inputmode="numeric" style="min-width:0;flex:1"><button id="feedback-lookup" class="repack-btn" type="button">Lookup</button></div><div id="feedback-lookup-result" class="repack-lookup-result" role="status" aria-live="polite" hidden>
+                <span id="feedback-lookup-note"></span>
+                <span id="feedback-lookup-detail" hidden>SKU <strong id="feedback-resolved">—</strong><span class="repack-lookup-divider">·</span> WMS <strong id="feedback-wms">—</strong><span class="repack-lookup-divider">·</span> Suggested <strong id="feedback-suggested">—</strong></span>
+                <span id="feedback-version" hidden>—</span>
+              </div></div>
             <div class="repack-field"><label for="feedback-badge">Employee badge ID (test only)</label><input id="feedback-badge" placeholder="Use fictitious ID" maxlength="40"><small>No badge data is stored or transmitted.</small></div>
-            <div class="repack-field"><label for="feedback-box">Actual box</label><select id="feedback-box"><option value="X">X</option><option value="R">R</option><option value="Z">Z</option><option value="OTHER">Other / not listed</option></select></div>
-            <div class="repack-field"><label for="feedback-qty">Actual quantity (IPs)</label><input id="feedback-qty" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 22"></div>
+            <div class="repack-field"><label for="feedback-box">Packed box</label><select id="feedback-box"><option value="X">X</option><option value="R">R</option><option value="Z">Z</option></select></div>
+            <div class="repack-field"><label for="feedback-qty">Packed quantity (IPs)</label><input id="feedback-qty" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 22"></div>
             <div class="repack-field"><label for="feedback-outcome">Observation</label><select id="feedback-outcome"><option value="Confirmed WMS">Confirmed WMS</option><option value="Confirmed Suggested">Confirmed Suggested</option><option value="Different quantity">Different quantity</option><option value="Different box">Different box</option><option value="Recipe impractical">Recipe impractical</option><option value="Measurement issue">Measurement issue</option><option value="Other">Other</option></select></div>
-            <div class="repack-field full"><label for="feedback-notes">Notes (optional)</label><textarea id="feedback-notes" maxlength="1000" placeholder="What happened during the physical packout?"></textarea></div>
+            <div class="repack-field full"><label for="feedback-notes">Notes (optional)</label><select id="feedback-notes"><option value="">Select a reason (optional)</option></select><div id="feedback-notes-other-wrap" hidden><label for="feedback-notes-other">Additional detail</label><textarea id="feedback-notes-other" maxlength="1000" placeholder="Describe the issue (optional)"></textarea></div></div>
           </div>
           <div class="repack-actions"><button class="repack-btn main" type="submit">Submit observation</button><button class="repack-btn" type="reset" id="feedback-reset">Clear</button></div>
           <p id="feedback-message" class="repack-message" aria-live="polite"></p>
         </form>
-        <aside class="repack-card" aria-label="Published comparison"><h2>Published baseline</h2>
-          <div class="repack-data-row"><span>Resolved SKU</span><b id="feedback-resolved">—</b></div>
-          <div class="repack-data-row"><span>WMS prescription</span><b id="feedback-wms">—</b></div>
-          <div class="repack-data-row"><span>Suggested (actual box)</span><b id="feedback-suggested">—</b></div>
-          <div class="repack-data-row"><span>Snapshot version</span><b id="feedback-version">—</b></div>
-          <p class="repack-hint">The published packout is a comparison baseline—not an editable record. Employee observations must never alter quantities or packing recipes automatically.</p>
-        </aside>
       </div>
     </section>
     <section id="audit-section" class="repack-content" hidden aria-label="Supervisor audit">
@@ -109,6 +106,6 @@
     <p id="scanner-note">Point your camera at a barcode. Camera permission is required.</p>
   </dialog>
   <script src="app.js?v=unified-v01" defer></script>
-  <script src="feedback.js?v=unified-v01" defer></script>
+  <script src="feedback.js?v=unified-v02" defer></script>
 </body>
 </html>

@@ -10,3 +10,14 @@
 .repack-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}.repack-btn{font:650 14px system-ui;border-radius:8px;border:1px solid #c0d3de;padding:11px 16px;min-height:44px;cursor:pointer;color:#294f68;background:#fff}.repack-btn.main{background:#284d6b;border-color:#284d6b;color:#fff}.repack-btn:disabled{opacity:.5;cursor:not-allowed}.repack-btn:not(:disabled):hover{filter:brightness(.97)}
 .repack-data-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #e5edf1;padding:12px 0}.repack-data-row:first-of-type{border-top:none}.repack-data-row span{color:#647b8b}.repack-data-row b{font-variant-numeric:tabular-nums;text-align:right}.repack-hint{background:#f3f7fa;border-radius:9px;padding:12px;color:#537086;font-size:13px;margin:14px 0 0}.repack-message{font-size:14px;min-height:22px;margin-top:14px;color:#9a5321}.repack-message.good{color:#23654d}.repack-metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.repack-metric{border:1px solid #dbe5ec;background:#fff;border-radius:10px;padding:16px}.repack-metric span{color:#667c89;font-size:12px}.repack-metric strong{display:block;font-size:25px;margin-top:2px}.repack-muted{color:#647e8f}.repack-audit-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}.repack-audit-table th,.repack-audit-table td{padding:12px 9px;border-bottom:1px solid #e3ebef}.repack-audit-table th{color:#607889;font-size:12px}.repack-pill{display:inline-block;border-radius:8px;background:#e9f1f7;padding:5px 9px;color:#365c76;font-size:12px}
 @media(max-width:720px){.repack-nav{padding:9px 12px;gap:4px}.repack-tab{flex:1;padding:11px 9px;font-size:13px}.repack-layout{grid-template-columns:1fr}.repack-card{padding:16px}.repack-form-grid{grid-template-columns:1fr}.repack-field.full{grid-column:auto}.repack-metric-grid{grid-template-columns:1fr 1fr}.repack-metric-grid>.repack-metric:last-child{grid-column:1/-1}.repack-content{padding:17px 12px 45px}}
+
+/* Compact lookup status, shown only after a lookup attempt. */
+.repack-lookup-result{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;margin-top:5px;padding:8px 11px;background:#fff6e8;border:1px solid #ead5ad;color:#865a1b;border-radius:8px;font-size:12px;line-height:1.5}
+.repack-lookup-result[hidden],#feedback-notes-other-wrap[hidden]{display:none!important}
+.repack-lookup-result.success{background:#edf6f2;border-color:#c9e1d4;color:#275a47}
+.repack-lookup-result strong{font-variant-numeric:tabular-nums;color:#263f51;font-weight:700}
+.repack-lookup-divider{color:#9aadb9;margin:0 3px}
+#feedback-notes-other-wrap{display:flex;flex-direction:column;gap:5px;margin-top:9px}
+#feedback-notes-other-wrap label{font-weight:600;font-size:12px}
+/* Keep the employee entry form comfortably wide after relocating the baseline. */
+#feedback-section .repack-layout{display:block;max-width:750px}
