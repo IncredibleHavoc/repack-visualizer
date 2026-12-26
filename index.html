@@ -12,7 +12,7 @@
   <meta name="description" content="Repack packout visualization. Search a SKU or scan a barcode to view the packing plan.">
   <title>Repack | Packout · Feedback · Audit</title>
   <link rel="stylesheet" href="styles.css?v=rev47-label-dprfix-1">
-  <link rel="stylesheet" href="feedback.css?v=unified-v02">
+  <link rel="stylesheet" href="feedback.css?v=unified-v03">
 </head>
 <body>
   <div class="app-shell">
@@ -63,26 +63,12 @@
       </section>
     </main>
     <section id="feedback-section" class="repack-content" hidden aria-label="Repack employee feedback">
-      <header class="repack-head"><h1>Employee Feedback</h1><p>Confirm an approved packout or report what physically fits.</p></header>
-      <div class="repack-status" role="status"><span aria-hidden="true">⚠</span><div><strong>Integration preview — not accepting employee submissions</strong>The existing packout data is read-only. Secure Microsoft 365 submission and badge identity are not yet connected. Use fictitious identifiers for testing.</div></div>
-      <div class="repack-layout">
-        <form id="feedback-form" class="repack-card" autocomplete="off">
-          <h2>Packout observation</h2>
-          <div class="repack-form-grid">
-            <div class="repack-field full"><label for="feedback-sku">SKU / ISBN</label><div style="display:flex;gap:8px"><input id="feedback-sku" placeholder="Scan or type SKU" maxlength="32" inputmode="numeric" style="min-width:0;flex:1"><button id="feedback-lookup" class="repack-btn" type="button">Lookup</button></div><div id="feedback-lookup-result" class="repack-lookup-result" role="status" aria-live="polite" hidden>
-                <span id="feedback-lookup-note"></span>
-                <span id="feedback-lookup-detail" hidden>SKU <strong id="feedback-resolved">—</strong><span class="repack-lookup-divider">·</span> WMS <strong id="feedback-wms">—</strong><span class="repack-lookup-divider">·</span> Suggested <strong id="feedback-suggested">—</strong></span>
-                <span id="feedback-version" hidden>—</span>
-              </div></div>
-            <div class="repack-field"><label for="feedback-badge">Employee badge ID (test only)</label><input id="feedback-badge" placeholder="Use fictitious ID" maxlength="40"><small>No badge data is stored or transmitted.</small></div>
-            <div class="repack-field"><label for="feedback-box">Packed box</label><select id="feedback-box"><option value="X">X</option><option value="R">R</option><option value="Z">Z</option></select></div>
-            <div class="repack-field"><label for="feedback-qty">Packed quantity (IPs)</label><input id="feedback-qty" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 22"></div>
-            <div class="repack-field"><label for="feedback-outcome">Observation</label><select id="feedback-outcome"><option value="Confirmed WMS">Confirmed WMS</option><option value="Confirmed Suggested">Confirmed Suggested</option><option value="Different quantity">Different quantity</option><option value="Different box">Different box</option><option value="Recipe impractical">Recipe impractical</option><option value="Measurement issue">Measurement issue</option><option value="Other">Other</option></select></div>
-            <div class="repack-field full"><label for="feedback-notes">Notes (optional)</label><select id="feedback-notes"><option value="">Select a reason (optional)</option></select><div id="feedback-notes-other-wrap" hidden><label for="feedback-notes-other">Additional detail</label><textarea id="feedback-notes-other" maxlength="1000" placeholder="Describe the issue (optional)"></textarea></div></div>
-          </div>
-          <div class="repack-actions"><button class="repack-btn main" type="submit">Submit observation</button><button class="repack-btn" type="reset" id="feedback-reset">Clear</button></div>
-          <p id="feedback-message" class="repack-message" aria-live="polite"></p>
-        </form>
+      <header class="repack-head"><h1>Employee Feedback</h1><p>Report a physical packout or confirm an assigned packing plan.</p></header>
+      <div class="repack-card repack-feedback-launch">
+        <h2>Repack — Employee Packout Feedback</h2>
+        <p>Open the official bilingual Microsoft Form to enter your badge ID, SKU, packed box, packed quantity, and observation.</p>
+        <div class="repack-actions"><a class="repack-btn main repack-external-link" id="feedback-open-form" href="https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=0CcDaa69Bkqlp9wX6SzdfDgktgpa4wxGpc23ChXSq7NUMVk0TDRZRE5FVU4zUllTTk5QQkRGWTNHOC4u" target="_blank" rel="noopener noreferrer">Open Feedback Form <span aria-hidden="true">↗</span></a></div>
+        <p class="repack-muted">English / Español · Submissions are processed inside Scholastic Microsoft 365 and stored in SharePoint for supervisor review.</p>
       </div>
     </section>
     <section id="audit-section" class="repack-content" hidden aria-label="Supervisor audit">
@@ -106,6 +92,6 @@
     <p id="scanner-note">Point your camera at a barcode. Camera permission is required.</p>
   </dialog>
   <script src="app.js?v=unified-v01" defer></script>
-  <script src="feedback.js?v=unified-v02" defer></script>
+  <script src="feedback.js?v=unified-v03" defer></script>
 </body>
 </html>

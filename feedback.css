@@ -21,3 +21,10 @@
 #feedback-notes-other-wrap label{font-weight:600;font-size:12px}
 /* Keep the employee entry form comfortably wide after relocating the baseline. */
 #feedback-section .repack-layout{display:block;max-width:750px}
+
+/* Microsoft Forms is the only employee intake. No duplicate local submission UI. */
+.repack-feedback-launch{max-width:740px}
+.repack-feedback-launch p{color:#557083;margin:10px 0 0}
+.repack-feedback-launch .repack-muted{font-size:13px;line-height:1.55;margin-top:17px}
+a.repack-external-link{display:inline-flex;gap:8px;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:480px){a.repack-external-link{width:100%}}
