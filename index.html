@@ -12,7 +12,7 @@
   <meta name="description" content="Repack packout visualization. Search a SKU or scan a barcode to view the packing plan.">
   <title>Repack | Packout · Feedback · Audit</title>
   <link rel="stylesheet" href="styles.css?v=rev47-label-dprfix-1">
-  <link rel="stylesheet" href="feedback.css?v=unified-v03">
+  <link rel="stylesheet" href="feedback.css?v=unified-v04-ipad">
 </head>
 <body>
   <div class="app-shell">
@@ -63,13 +63,15 @@
       </section>
     </main>
     <section id="feedback-section" class="repack-content" hidden aria-label="Repack employee feedback">
-      <header class="repack-head"><h1>Employee Feedback</h1><p>Report a physical packout or confirm an assigned packing plan.</p></header>
-      <div class="repack-card repack-feedback-launch">
-        <h2>Repack — Employee Packout Feedback</h2>
-        <p>Open the official bilingual Microsoft Form to enter your badge ID, SKU, packed box, packed quantity, and observation.</p>
-        <div class="repack-actions"><a class="repack-btn main repack-external-link" id="feedback-open-form" href="https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=0CcDaa69Bkqlp9wX6SzdfDgktgpa4wxGpc23ChXSq7NUMVk0TDRZRE5FVU4zUllTTk5QQkRGWTNHOC4u" target="_blank" rel="noopener noreferrer">Open Feedback Form <span aria-hidden="true">↗</span></a></div>
-        <p class="repack-muted">English / Español · Submissions are processed inside Scholastic Microsoft 365 and stored in SharePoint for supervisor review.</p>
+      <header class="repack-head"><h1>Employee Feedback</h1><p>Submit a physical packout observation or confirm an assigned packing plan.</p></header>
+      <div class="repack-embed-card">
+        <div class="repack-embed-toolbar">
+          <div class="repack-embed-label"><strong>Employee Packout Feedback</strong><span>Official Scholastic Microsoft Form · English / Español</span></div>
+          <a class="repack-embed-fallback" id="feedback-open-form" href="https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=0CcDaa69Bkqlp9wX6SzdfDgktgpa4wxGpc23ChXSq7NUMVk0TDRZRE5FVU4zUllTTk5QQkRGWTNHOC4u" target="_blank" rel="noopener noreferrer">Open separately ↗</a>
+        </div>
+        <iframe id="repack-feedback-frame" title="Repack employee packout feedback — Microsoft Forms" src="https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=0CcDaa69Bkqlp9wX6SzdfDgktgpa4wxGpc23ChXSq7NUMVk0TDRZRE5FVU4zUllTTk5QQkRGWTNHOC4u&amp;embed=true" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-read; clipboard-write"></iframe>
       </div>
+      <p class="repack-embed-note">Feedback is submitted to Scholastic Microsoft Forms and stored through Power Automate in SharePoint. Use the tabs above to return to Packout or Supervisor Audit.</p>
     </section>
     <section id="audit-section" class="repack-content" hidden aria-label="Supervisor audit">
       <header class="repack-head"><h1>Supervisor Audit</h1><p>Review employee observations against WMS and Suggested packouts.</p></header>
@@ -83,7 +85,7 @@
       <div style="overflow-x:auto"><table class="repack-audit-table"><thead><tr><th>Submitted</th><th>SKU</th><th>WMS</th><th>Suggested</th><th>Actual</th><th>Status</th></tr></thead><tbody><tr><td colspan="6" class="repack-muted">No authenticated data source is connected.</td></tr></tbody></table></div>
       <p class="repack-muted" id="audit-message" role="status">Future states: Pending → Investigating → Verified / Rejected → Incorporated (separate controlled process).</p></div>
     </section>
-    <footer class="page-footer">PACKOUT VIEWER · READ ONLY</footer>
+    <footer class="page-footer">REPACK · PACKOUT / FEEDBACK / AUDIT</footer>
   </div>
   <dialog id="scanner-modal" aria-label="Scan product barcode">
     <div class="scanner-head"><strong>Scan barcode</strong><button type="button" id="scanner-close" aria-label="Close barcode scanner">×</button></div>
@@ -92,6 +94,6 @@
     <p id="scanner-note">Point your camera at a barcode. Camera permission is required.</p>
   </dialog>
   <script src="app.js?v=unified-v01" defer></script>
-  <script src="feedback.js?v=unified-v03" defer></script>
+  <script src="feedback.js?v=unified-v04-ipad" defer></script>
 </body>
 </html>

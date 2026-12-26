@@ -28,3 +28,61 @@
 .repack-feedback-launch .repack-muted{font-size:13px;line-height:1.55;margin-top:17px}
 a.repack-external-link{display:inline-flex;gap:8px;align-items:center;justify-content:center;text-decoration:none}
 @media(max-width:480px){a.repack-external-link{width:100%}}
+
+/* v0.4 — Embedded Microsoft Forms. Keep navigation available while an employee works. */
+.repack-nav{position:sticky;top:0;z-index:70}
+.repack-embed-card{background:#fff;border:1px solid #cfdee8;border-radius:14px;overflow:hidden;box-shadow:0 5px 20px #29465a10}
+.repack-embed-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px;border-bottom:1px solid #d9e6ed;background:#fff}
+.repack-embed-label{display:flex;flex-direction:column;gap:2px}
+.repack-embed-label strong{font-size:19px;color:#253f53}
+.repack-embed-label span{font-size:14px;color:#5f778a}
+.repack-embed-fallback{color:#2c536d;border:1px solid #bbceda;border-radius:8px;padding:11px 15px;text-decoration:none;font-weight:700;white-space:nowrap;font-size:15px;background:#f5f9fc}
+.repack-embed-fallback:hover{background:#eaf3f8}
+#repack-feedback-frame{display:block;width:100%;height:min(1280px,max(800px,calc(100dvh - 210px)));border:0;background:#f5f8fa}
+.repack-embed-note{color:#587285;font-size:14px;line-height:1.55;margin-top:14px}
+/* v0.4 — 12.9-inch iPad and tablet readability. No packout geometry changed. */
+@media (min-width:760px){
+  .repack-nav{padding-top:13px;padding-bottom:13px;gap:13px}
+  .repack-tab{font-size:18px;min-height:54px;padding:13px 22px}
+  .repack-content{max-width:none;padding:28px 20px 54px;font-size:18px}
+  .repack-head h1{font-size:36px}
+  .repack-head p{font-size:18px}
+  .repack-card h2{font-size:23px}
+  .repack-status{font-size:17px;line-height:1.6;padding:17px 20px}
+  .repack-metric span{font-size:17px}
+  .repack-metric strong{font-size:34px}
+  .repack-audit-table{font-size:17px}
+  .repack-audit-table th{font-size:16px}
+  .repack-muted{font-size:16px}
+  .repack-btn{font-size:17px;min-height:52px;padding:13px 18px}
+  .repack-embed-label strong{font-size:22px}
+  .repack-embed-label span,.repack-embed-note{font-size:16px}
+  .repack-embed-fallback{font-size:17px}
+  /* Increase drawing surface, not item-placement calculations. */
+  #packout-main .view{height:clamp(345px,38vw,460px)}
+  #packout-main .view-heading{font-size:18px;top:14px;left:17px}
+  #packout-main .view-hint{font-size:14px}
+  #packout-main .legend-item{font-size:16px;gap:9px}
+  #packout-main .legend-swatch{width:19px;height:18px}
+  #packout-main .full-screen{font-size:17px}
+  #packout-main .reset-view{font-size:15px;padding:9px 13px}
+  #packout-main .sheet-metadata{font-size:clamp(16px,1.8vw,20px)}
+  #packout-main .sheet-head h1{font-size:clamp(29px,3vw,40px)}
+  #packout-main .box-choice{min-height:93px}
+  #packout-main .box-choice strong{font-size:28px}
+  #packout-main .choice-qty{font-size:17px}
+  #packout-main .search-form label{font-size:17px}
+  #packout-main .primary-button,#packout-main .scan-button{font-size:17px;min-height:53px}
+  #packout-main .notice{font-size:17px}
+  .page-footer{font-size:14px;letter-spacing:.12em}
+}
+@media(max-width:759px){
+  .repack-embed-toolbar{padding:13px 12px;gap:9px}
+  .repack-embed-label strong{font-size:16px}
+  .repack-embed-label span{font-size:12px}
+  .repack-embed-fallback{font-size:12px;padding:9px 10px}
+  #repack-feedback-frame{height:max(700px,calc(100dvh - 160px))}
+}
+
+/* Preserve the original full-screen canvas grid behavior. */
+@media(min-width:801px){#packout-main .sheet:fullscreen .view{height:auto;min-height:170px}}
