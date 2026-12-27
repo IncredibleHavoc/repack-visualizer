@@ -1,0 +1,51 @@
+name: Repack Python — Decision Qty Candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      sku:
+        description: 'Published SKU (for example 418810)'
+        required: true
+        type: string
+      box:
+        description: 'Box type'
+        required: true
+        type: choice
+        options: [X, R, Z]
+      qty:
+        description: 'Target IP quantity (positive integer)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Regression tests
+        run: python -m unittest discover -s tests -v
+      - name: Generate decision candidate (not published)
+        env:
+          REPACK_SKU: ${{ inputs.sku }}
+          REPACK_BOX: ${{ inputs.box }}
+          REPACK_QTY: ${{ inputs.qty }}
+        run: |
+          python python/decision_candidate.py \
+            --sku "$REPACK_SKU" --box "$REPACK_BOX" --qty "$REPACK_QTY" \
+            --output run-output/decision-candidate.json
+      - name: Upload candidate for physical verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: repack-decision-candidate-${{ github.run_id }}
+          path: run-output/decision-candidate.json
+          if-no-files-found: error
+          retention-days: 14
