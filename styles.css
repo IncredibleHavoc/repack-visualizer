@@ -86,3 +86,39 @@
  .scan-welcome h1 span{margin-top:9px}
  #packout-main.scan-ready .search-bar{margin-top:22px}
 }
+
+/* v2026.12.28.9 — approved phone scan-ready interface. No input event changes. */
+.audit-tab-short,.mobile-scan-icon,.sku-label-mobile,.scan-button-mobile{display:none}
+@media (max-width:600px){
+ /* Header/nav styling follows compact two-action kiosk mockup on phones. */
+ .app-shell{padding:0 13px}
+ .site-header{height:54px}
+ .brand{font-size:14px;letter-spacing:.035em}
+ .brand-mark{width:29px;height:29px;font-size:21px}
+ .repack-nav{padding:8px 0;gap:3px;flex-wrap:nowrap;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .repack-tab{min-width:0;padding:11px 3px;font-size:12px;min-height:42px;border-radius:8px;text-align:center}
+ .audit-tab-full{display:none}
+ .audit-tab-short{display:inline}
+ /* Centered mobile scanner introduction. The desktop callout remains untouched. */
+ #packout-main.scan-ready .scan-welcome{padding:36px 4px 0}
+ #packout-main.scan-ready .scan-welcome-eyebrow{display:none}
+ #packout-main.scan-ready .mobile-scan-icon{display:grid;place-items:center;color:#284d6b;height:68px;margin-bottom:18px}
+ #packout-main.scan-ready .scan-welcome h1{font-size:clamp(27px,7.5vw,33px);line-height:1.17;font-weight:850;letter-spacing:-.03em;max-width:390px}
+ #packout-main.scan-ready .scan-welcome h1 span{display:block;font-size:clamp(15px,4.1vw,17px);line-height:1.45;font-weight:450;letter-spacing:0;color:#547084;margin-top:12px}
+ #packout-main.scan-ready .search-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;margin:34px auto 0;width:100%;align-items:stretch}
+ #packout-main.scan-ready .search-form{display:contents}
+ #packout-main.scan-ready .search-form label{grid-column:1/-1;display:block;font-size:12px;letter-spacing:.04em;font-weight:750;padding:0;margin:0 0 -1px}
+ .sku-label-old{display:none}
+ .sku-label-mobile{display:inline}
+ #packout-main.scan-ready #sku-input{grid-column:1/-1;display:block;width:100%;min-width:0;height:52px;border-width:1px;border-radius:9px;font-size:16px;padding:11px 12px}
+ #packout-main.scan-ready .primary-button{grid-column:1;height:48px;padding:0 9px;font-size:14px;border-radius:8px}
+ #packout-main.scan-ready .scan-button{grid-column:2;display:flex;height:48px;padding:0 8px;font-size:13px;border-radius:8px;gap:7px;border:1px solid #aebfca}
+ #packout-main.scan-ready .scan-button .scan-button-text{display:none}
+ #packout-main.scan-ready .scan-button .scan-button-mobile{display:inline;font-size:13px}
+ #packout-main.scan-ready .scan-button svg{width:19px;height:19px}
+ #packout-main.scan-ready .notice{background:transparent;border:0;text-align:center;padding:8px 4px;margin:10px auto 0;color:#668294;font-size:12px;line-height:1.5}
+ #packout-main.scan-ready .notice.error{background:#fff8f8;border:1px solid #dc9696;color:#984343;padding:12px}
+ #packout-main.scan-ready .scan-location-callout{display:none!important}
+ #packout-main.scan-ready .scan-welcome{padding-top:36px}
+ .page-footer{padding:15px 0 20px;font-size:9px;letter-spacing:.1em}
+}
