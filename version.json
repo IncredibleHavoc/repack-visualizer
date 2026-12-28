@@ -1,1 +1,1 @@
-{"build":"2026.12.28.16","notes":"Experimental rapid scanning requests camera first via slider, then motion via explicit trusted tap; enlarged slider text retained"}
+{"build":"2026.12.28.17","notes":"Rapid scanning experimental single-swipe permission requests: camera call then motion call without awaiting; no secondary button"}
