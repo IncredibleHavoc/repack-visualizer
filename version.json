@@ -1,1 +1,1 @@
-{"build":"2026.12.28.3","notes":"Kiosk scanning: focus and select SKU on Packout opening and after manual or camera lookup"}
+{"build":"2026.12.28.4","notes":"Auto-submit rapid hardware barcode scans without an Enter suffix; preserve manual submission and scan-ready focus"}
