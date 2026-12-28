@@ -1,8 +1,8 @@
-/* Repack GitHub Pages PWA worker, v2026.12.28.1.
+/* Repack GitHub Pages PWA worker, v2026.12.28.2.
    Network first for app shell/assets; never intercept Microsoft Forms or cache
    SharePoint data, employee identifiers, or packouts.json.
 */
-const CACHE = 'repack-shell-2026.12.28.1';
+const CACHE = 'repack-shell-2026.12.28.2';
 const BASE = new URL(self.registration.scope);
 const SHELL = new URL('index.html', BASE).href;
 const ALLOW = /\.(?:html|js|css|png|svg|webmanifest)$/i;
