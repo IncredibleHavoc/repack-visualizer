@@ -14,8 +14,14 @@
   const css=document.createElement('style');
   css.textContent = `
     #rapid-slider{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;height:64px;border:2px solid #8daabd;border-radius:31px;background:#d9e4ec;margin:14px 0 10px;overflow:hidden;box-shadow:inset 0 1px 4px #193b4d16;display:flex;align-items:center;justify-content:center;color:#1a405c;font:650 13px system-ui;z-index:1}
-    #rapid-slider[aria-busy="true"]{opacity:.68}
+    #rapid-slider[aria-busy="true"] .rapid-confirm{opacity:.72;cursor:wait}
     #rapid-slider .rapid-label{pointer-events:none;text-align:center;padding:0 52px;font-size:clamp(15px,3.9vw,17px);font-weight:750;line-height:1.16;max-width:100%;text-wrap:balance}
+    #rapid-slider.rapid-pending{background:#dcebf4;border-color:#527c9b}
+    #rapid-slider.rapid-pending .rapid-label,#rapid-slider.rapid-pending .rapid-goal{visibility:hidden}
+    #rapid-slider .rapid-confirm{display:none;position:absolute;left:8px;right:65px;top:6px;bottom:6px;z-index:4;border:0;border-radius:23px;background:#214d6d;color:#fff;font:800 clamp(15px,4vw,18px)/1 system-ui;letter-spacing:.01em;cursor:pointer;box-shadow:0 2px 6px #112d4960;touch-action:manipulation}
+    #rapid-slider.rapid-pending .rapid-confirm{display:block}
+    #rapid-slider.rapid-pending .rapid-thumb{pointer-events:none}
+    #rapid-slider .rapid-confirm:focus-visible{outline:3px solid #e6a13f;outline-offset:-4px}
     #rapid-slider .rapid-goal{position:absolute;right:11px;top:50%;transform:translateY(-50%);height:37px;width:37px;display:grid;place-items:center;pointer-events:none}
     #rapid-slider .rapid-goal svg{width:27px;height:30px}
     #rapid-slider .rapid-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:54px;border-radius:50%;display:grid;place-items:center;background:white;color:#214d6d;box-shadow:0 1px 5px #112f4c55;border:1px solid #b9cbd7;touch-action:none;cursor:grab;z-index:2;transform:translateX(var(--travel,0px))}
@@ -57,6 +63,7 @@
     <span class="rapid-fill"></span>
     <span class="rapid-label">Slide for rapid scanning</span>
     <span class="rapid-goal">${onIcon}</span>
+    <button class="rapid-confirm" type="button">Tap To Confirm</button>
     <button class="rapid-thumb" type="button" aria-label="Slide right to enable rapid scanning">
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>`;
@@ -72,10 +79,11 @@
   toast.setAttribute('aria-live','polite');
   toast.innerHTML=`<div class="rapid-burst">${onIcon}</div><div class="rapid-toast-text">Shake to quickly go to next scan</div>`;
   document.body.append(toast);
+  const confirm=slider.querySelector('.rapid-confirm');
   const thumb=slider.querySelector('.rapid-thumb');
   const label=slider.querySelector('.rapid-label');
   const goal=slider.querySelector('.rapid-goal');
-  let enabled=false, activating=false, dragging=false, pointerStart=0, baseTravel=0;
+  let enabled=false, pending=false, activating=false, dragging=false, pointerStart=0, baseTravel=0;
   let armedAt=0,lastPeak=0,peaks=[],cooldown=0,gravity=null;
 
   function maximum(){return Math.max(0,slider.getBoundingClientRect().width-62)}
@@ -86,6 +94,7 @@
   function resetThumb(){progress(0)}
   function render(){
     slider.classList.toggle('rapid-active',enabled);
+    slider.classList.toggle('rapid-pending',pending&&!enabled);
     label.textContent=enabled?'Slide to disable rapid scanning':'Slide for rapid scanning';
     goal.innerHTML=enabled?offIcon:onIcon;
     thumb.setAttribute('aria-label',enabled?'Slide left to disable rapid scanning':'Slide right to enable rapid scanning');
@@ -94,7 +103,8 @@
       : '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     indicator.innerHTML=enabled?onIcon:offIcon;
     indicator.setAttribute('aria-label',enabled?'Rapid scanning enabled':'Rapid scanning disabled');
-    resetThumb();
+    confirm.disabled=activating;
+    progress(pending&&!enabled?maximum():0);
   }
   function showInstruction(){
     toast.classList.add('rapid-show');
@@ -112,7 +122,7 @@
     setTimeout(()=>toast.classList.remove('rapid-show'),1650);
   }
   function disable(){
-    enabled=false;activating=false;
+    enabled=false;pending=false;activating=false;
     window.removeEventListener('devicemotion',onMotion);
     peaks=[];gravity=null;
     message.textContent='';
@@ -157,32 +167,16 @@
     if(peaks.length>=3)nextScan();
   }
 
-  // If iOS rejects a drag-release as user activation, offer a real tap.
-  // This is only shown on failure and makes the next motion prompt reliable.
-  let fallback;
-  function showMotionFallback(){
-    if(!fallback){
-      fallback=document.createElement('button');
-      fallback.type='button';
-      fallback.textContent='Enable motion';
-      fallback.style.cssText='display:block;margin:8px auto;padding:10px 18px;border:1px solid #8daabd;border-radius:9px;background:#fff;color:#214d6d;font:700 14px system-ui';
-      message.after(fallback);
-      fallback.addEventListener('click',()=>{
-        // This handler is itself a trusted tap, so requestPermission happens
-        // synchronously before anything else asynchronous.
-        fallback.style.display='none';
-        activate();
-      });
-    }
-    fallback.style.display='block';
-  }
+  // The swipe is a confirmation stage only. Permission requests start from
+  // one real click on the in-track button, which Safari can recognize as a
+  // direct user gesture. A rejection leaves the button usable for a retry.
   async function activate(){
-    if(enabled||activating)return;
-    activating=true;slider.setAttribute('aria-busy','true');
-    message.textContent='Step 1/3: Checking motion permission…';
-    // Request motion FIRST, synchronously in the trusted slider release.
-    // iOS motion permission needs transient activation. Concurrent camera prompts
-    // can consume/suppress the gesture and obscure the motion failure.
+    if(enabled||activating||!pending)return;
+    activating=true;
+    slider.setAttribute('aria-busy','true');
+    confirm.disabled=true;
+    message.textContent='Requesting motion permission…';
+    // No await before this call; it is inside the direct click event.
     let motionPromise;
     try{
       motionPromise=typeof DeviceMotionEvent==='undefined'
@@ -191,50 +185,50 @@
           ? DeviceMotionEvent.requestPermission()
           : Promise.resolve('granted');
     }catch(error){motionPromise=Promise.reject(error);}
-    let motion='unavailable', cameraOk=false;
     try{
-      try{motion=await motionPromise}
+      let motion;
+      try{motion=await motionPromise;}
       catch(error){
-        const reason=error?.name==='NotAllowedError'?'Motion permission requires a direct tap.':'Motion request failed: '+(error?.message||'unknown');
-        message.textContent=reason+' Use the Enable motion button below.';
-        showMotionFallback();
-        enabled=false;render();return;
+        message.textContent='Motion permission failed ('+(error?.name||'error')+'). Tap To Confirm to retry.';
+        return;
       }
       if(motion!=='granted'){
-        message.textContent='Motion permission '+(motion==='denied'?'denied':'unavailable')+'. Enable it before camera access.';
-        showMotionFallback();
-        enabled=false;render();return;
+        message.textContent='Motion '+(motion==='denied'?'permission denied':'unavailable')+'. Tap To Confirm to retry.';
+        return;
       }
-      // No additional motion prompt is expected when a prior grant is reused.
-      message.textContent='Step 2/3: Motion granted. Waiting for camera permission…';
-      // After motion has been granted, request the camera separately.
+      message.textContent='Motion granted. Requesting camera permission…';
       if(!navigator.mediaDevices?.getUserMedia){
-        message.textContent='Camera access is not supported in this browser.';
-        enabled=false;render();return;
+        message.textContent='Camera access unavailable. Tap To Confirm to retry.';
+        return;
       }
       try{
         const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-        cameraOk=true;
-        message.textContent='Step 3/3: Camera granted. Activating rapid scanning…';
+        // Stop the temporary permission probe; the normal scanner starts later.
         stream.getTracks().forEach(track=>track.stop());
       }catch(error){
-        message.textContent='Camera request failed ('+(error?.name||'unknown')+'). Allow camera and slide again.';
-        enabled=false;render();return;
+        message.textContent='Camera access failed ('+(error?.name||'error')+'). Tap To Confirm to retry.';
+        return;
       }
-      if(!cameraOk){message.textContent='Camera permission was not granted.';enabled=false;render();return;}
       enabled=true;
+      pending=false;
       armedAt=performance.now()+1200;
+      peaks=[];gravity=null;
       window.addEventListener('devicemotion',onMotion,{passive:true});
       message.textContent='';
       render();
       showInstruction();
-    }catch(err){
-      message.textContent='Rapid scan activation error: '+(err?.name||'Error')+': '+(err?.message||'unknown')+'. Slide to retry.';
-      enabled=false;render();
-    }finally{activating=false;slider.removeAttribute('aria-busy')}
+    }catch(error){
+      message.textContent='Rapid scanning error: '+(error?.message||'unknown')+'. Tap To Confirm to retry.';
+    }finally{
+      activating=false;
+      slider.removeAttribute('aria-busy');
+      confirm.disabled=false;
+      render();
+    }
   }
+  confirm.addEventListener('click',activate);
   thumb.addEventListener('pointerdown',e=>{
-    if(activating)return;
+    if(activating||pending)return;
     dragging=true;pointerStart=e.clientX;baseTravel=maximum();
     thumb.setPointerCapture(e.pointerId);
   });
@@ -248,14 +242,19 @@
     dragging=false;
     const delta=e.clientX-pointerStart;
     const complete=enabled?delta<=-baseTravel*.78:delta>=baseTravel*.78;
-    if(complete){if(enabled)disable();else activate()}
-    else resetThumb();
+    if(complete){
+      if(enabled)disable();
+      else{pending=true;message.textContent='';render();}
+    }else resetThumb();
   });
   thumb.addEventListener('pointercancel',()=>{dragging=false;resetThumb()});
   thumb.addEventListener('lostpointercapture',()=>{if(dragging){dragging=false;resetThumb()}});
   thumb.addEventListener('keydown',e=>{
     if(e.key==='Enter'||e.key===' '||(!enabled&&e.key==='ArrowRight')||(enabled&&e.key==='ArrowLeft')){
-      e.preventDefault();if(enabled)disable();else activate();
+      e.preventDefault();
+      if(enabled)disable();
+      else if(!pending){pending=true;message.textContent='';render();confirm.focus();}
+      else confirm.focus();
     }
   });
   render();
