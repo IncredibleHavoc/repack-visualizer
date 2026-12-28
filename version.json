@@ -1,1 +1,1 @@
-{"build":"2026.12.28.19","notes":"Experimental one-swipe sequential permission flow: motion granted first, then camera requested; Safari transient-activation compatibility"}
+{"build":"2026.12.28.20","notes":"Restore exact v15 experimental rapid-scanning implementation for Safari permission comparison; standard app unchanged"}
