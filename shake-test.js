@@ -158,9 +158,7 @@
     if(peaks.length>=3)nextScan();
   }
 
-  // Launch both permission requests SYNCHRONOUSLY from the completed swipe.
-  // Camera API is called first, then iOS motion permission, before any await.
-  // The OS determines presentation order of native dialogs.
+  // Only successful camera activation triggers the motion permission request.
   function setWorking(working){
     activating=working;
     if(working)slider.setAttribute('aria-busy','true');
@@ -169,36 +167,30 @@
   async function activate(){
     if(enabled||activating)return;
     setWorking(true);
-    message.textContent='Requesting camera and motion permissions…';
+    message.textContent='Step 1/2: Requesting camera permission…';
     if(!navigator.mediaDevices?.getUserMedia){
       message.textContent='Camera access is unavailable in this browser.';
       setWorking(false);resetThumb();return;
     }
-    // Do not await the first call: iOS transient user activation must also
-    // be available to DeviceMotionEvent.requestPermission().
-    let cameraRequest,motionRequest;
-    try {
-      cameraRequest=navigator.mediaDevices.getUserMedia({
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({
         video:{facingMode:{ideal:'environment'}},audio:false
       });
-    } catch(err) {cameraRequest=Promise.reject(err);}
-    try {
-      motionRequest=typeof DeviceMotionEvent==='undefined'
-        ? Promise.resolve('unavailable')
-        : typeof DeviceMotionEvent.requestPermission==='function'
-          ? DeviceMotionEvent.requestPermission()
-          : Promise.resolve('granted');
-    } catch(err) {motionRequest=Promise.reject(err);}
-    try {
-      const [cameraResult,motionResult]=await Promise.allSettled([cameraRequest,motionRequest]);
-      const cameraOk=cameraResult.status==='fulfilled';
-      // Always release the permission-probe video stream.
-      if(cameraOk)cameraResult.value.getTracks().forEach(track=>track.stop());
-      const motionOk=motionResult.status==='fulfilled' && motionResult.value==='granted';
-      if(!cameraOk||!motionOk){
-        const cameraReason=cameraOk?'granted':(cameraResult.reason?.name||'denied/unavailable');
-        const motionReason=motionOk?'granted':(motionResult.status==='fulfilled'?String(motionResult.value):(motionResult.reason?.name||'request failed'));
-        message.textContent='Rapid scan not enabled. Camera: '+cameraReason+'; motion: '+motionReason+'. Slide again to retry.';
+      stream.getTracks().forEach(track=>track.stop());
+      message.textContent='Step 2/2: Camera enabled. Requesting motion access…';
+      let motion;
+      try{
+        motion=typeof DeviceMotionEvent==='undefined'
+          ? 'unavailable'
+          : typeof DeviceMotionEvent.requestPermission==='function'
+            ? await DeviceMotionEvent.requestPermission()
+            : 'granted';
+      }catch(error){
+        message.textContent='Camera granted; motion failed ('+(error?.name||'error')+'). '+(error?.name==='NotAllowedError'?'iOS may require a new direct gesture.':'Slide to retry.');
+        enabled=false;render();return;
+      }
+      if(motion!=='granted'){
+        message.textContent='Camera granted; motion '+(motion==='denied'?'permission denied':'unavailable')+'. Rapid scanning remains off.';
         enabled=false;render();return;
       }
       enabled=true;
@@ -207,9 +199,9 @@
       message.textContent='';
       render();
       showInstruction();
-    }catch(err){
+    }catch(error){
+      message.textContent='Camera request failed ('+(error?.name||'error')+'). Slide to retry.';
       enabled=false;render();
-      message.textContent='Activation failed: '+(err?.message||'unknown error')+'. Slide again to retry.';
     }finally{
       setWorking(false);
       resetThumb();
