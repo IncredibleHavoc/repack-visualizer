@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="description" content="Repack packout visualization. Search a SKU or scan a barcode to view the packing plan.">
   <title>Repack | Packout · Feedback · Audit</title>
-  <link rel="stylesheet" href="styles.css?v=2026.12.28.6">
+  <link rel="stylesheet" href="styles.css?v=2026.12.28.7">
   <link rel="stylesheet" href="feedback.css?v=2026.12.27.1">
 </head>
 <body>
@@ -27,16 +27,15 @@
     </nav>
     <main id="packout-main" class="scan-ready">
       <section class="scan-welcome" aria-labelledby="scan-welcome-title">
-        <div class="scan-welcome-symbol" aria-hidden="true">▥</div>
         <p class="scan-welcome-eyebrow">REPACK · SCAN STATION</p>
-        <h1 id="scan-welcome-title">Ready to scan</h1>
-        <p class="scan-welcome-lead">Scan an item barcode to view its packing plan.</p>
-        <div class="scan-welcome-steps" aria-label="Scanning instructions">
-          <div><strong>1</strong><span>Point the scanner at the item barcode</span></div>
-          <div><strong>2</strong><span>Pull the trigger</span></div>
-          <div><strong>3</strong><span>View the recommended packout</span></div>
+        <h1 id="scan-welcome-title">Scan Item Barcode <span>or Use Keypad to Enter SKU / UPC</span></h1>
+        <div class="scan-location-callout" aria-hidden="true">
+          <span class="scan-location-label">Scan Item</span>
+          <svg viewBox="0 0 360 355" xmlns="http://www.w3.org/2000/svg" focusable="false">
+            <path d="M321 23 C242 77 260 155 157 211 S78 258 43 322" fill="none" stroke="#1b536f" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M32 254 L43 322 L110 300" fill="none" stroke="#1b536f" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
-        <p class="scan-welcome-note">The SKU field is ready for scanning. No screen tap or Enter key required.</p>
       </section>
       <section class="search-bar" aria-label="Find an item">
         <form id="search-form" class="search-form" autocomplete="off">
@@ -108,7 +107,7 @@
   <script src="app.js?v=2026.12.28.6" defer></script>
   <script src="feedback.js?v=2026.12.28.3" defer></script>
   <script src="audit.js?v=2026.12.28.1" defer></script>
-  <script src="update-manager.js?v=2026.12.28.6" defer></script>
+  <script src="update-manager.js?v=2026.12.28.7" defer></script>
   <script src="audit-investigation.js?v=2026.12.28.5" defer></script>
 </body>
 </html>
