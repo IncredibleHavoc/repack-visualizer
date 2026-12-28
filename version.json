@@ -1,1 +1,1 @@
-{"build":"2026.12.28.18","notes":"Experiment: camera access completes before triggering motion permission; single swipe, no extra button"}
+{"build":"2026.12.28.19","notes":"Experimental one-swipe sequential permission flow: motion granted first, then camera requested; Safari transient-activation compatibility"}
