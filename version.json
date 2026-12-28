@@ -1,1 +1,1 @@
-{"build":"2026.12.28.10","notes":"Opt-in shake-to-reset test only when shake_test=1; normal Repack unchanged; backup/pre-shake-2026-12-28 retains exact previous source tree"}
+{"build":"2026.12.28.11","notes":"Shake test uses collapsible edge control; remove redundant New Scan. Phone packout result no longer refocuses number keypad; Windows focus unchanged."}
