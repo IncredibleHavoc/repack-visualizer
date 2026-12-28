@@ -1,1 +1,1 @@
-{"build":"2026.12.28.22","notes":"Fix iOS confirm first tap: request permission on trusted touchend and suppress duplicate click; slider remains locked on cancel"}
+{"build":"2026.12.28.23","notes":"Approved mobile Rapid Scanning promoted from experiment to standard Repack: single-swipe lock and one-tap confirmation; unchanged scanner/packout logic"}
