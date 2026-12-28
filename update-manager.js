@@ -4,7 +4,7 @@
 */
 (() => {
   'use strict';
-  const BUILD = '2026.12.28.12';
+  const BUILD = '2026.12.28.13';
   const VERSION_PATH = new URL('version.json', document.baseURI).pathname;
   const SW_PATH = new URL('service-worker.js', document.baseURI).pathname;
   const KEY = 'repack-seen-build';
