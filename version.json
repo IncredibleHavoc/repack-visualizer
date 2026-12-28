@@ -1,1 +1,1 @@
-{"build":"2026.12.28.15","notes":"Experimental rapid slider enlarged text and in-page motion/camera diagnostic stages to isolate activation failure"}
+{"build":"2026.12.28.16","notes":"Experimental rapid scanning requests camera first via slider, then motion via explicit trusted tap; enlarged slider text retained"}
