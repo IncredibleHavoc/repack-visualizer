@@ -118,6 +118,62 @@ function frequency(items, field) {
  }
  return [...groups.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
 }
+function addVerificationForm(target,row,same) {
+ const section=document.createElement('section');
+ section.className='rw-item';
+ const html=[
+  '<h3>Supervisor physical verification — draft</h3>',
+  '<div class="rw-warning"><strong>Not an operational approval.</strong> Record a physical test and download a draft. No supervisor authentication or SharePoint write-back is configured; this does not activate any standard.</div>',
+  '<form id="rw-verify-form">',
+  '<label style="display:block;margin:10px 0">Packing source <select id="rw-source"><option>WMS</option><option>Suggested</option><option>Decision Qty</option></select></label>',
+  '<label style="display:block;margin:10px 0">Box <select id="rw-box"><option>X</option><option>R</option><option>Z</option></select></label>',
+  '<label style="display:block;margin:10px 0">Quantity tested (IPs) <input id="rw-qty" type="number" min="1" step="1" required></label>',
+  '<label style="display:block;margin:10px 0">Physical test completed <select id="rw-tested"><option>No</option><option>Yes</option></select></label>',
+  '<label style="display:block;margin:10px 0">Test result <select id="rw-outcome"><option>Not Tested</option><option>Pass</option><option>Fail</option><option>Inconclusive</option></select></label>',
+  '<label style="display:block;margin:10px 0">Tested by <input id="rw-tested-by" maxlength="120" required placeholder="Name or badge ID"></label>',
+  '<label style="display:block;margin:10px 0">Physical findings <textarea id="rw-notes" rows="3" maxlength="1600" required placeholder="Describe actual physical test and findings"></textarea></label>',
+  '<p class="rw-muted">Selecting WMS or Suggested fills its published quantity. Decision Qty requires the matching validated Python candidate. Downloaded CSV is an unapproved draft for your restricted SharePoint workflow.</p>',
+  '<button type="submit" class="rw-btn">Download verification draft CSV</button><p id="rw-verify-msg" role="status" class="rw-muted"></p>',
+  '</form>'
+ ];
+ section.innerHTML=html.join('');
+ target.querySelector('#rw-return').parentElement.before(section);
+ const byId=id=>section.querySelector('#'+id);
+ const source=byId('rw-source'),box=byId('rw-box'),qty=byId('rw-qty'),test=byId('rw-tested'),outcome=byId('rw-outcome'),who=byId('rw-tested-by'),notes=byId('rw-notes'),message=byId('rw-verify-msg');
+ const original=baseline(row.sku,row.box);
+ box.value=original.wmsBox||row.box;
+ function sourceChanged(){
+  const b=baseline(row.sku,box.value);
+  if(source.value==='WMS'){box.value=b.wmsBox||row.box;qty.value=baseline(row.sku,box.value).wmsQty??'';}
+  else if(source.value==='Suggested'){qty.value=b.suggested??'';}
+  else if(selectedGroup){const m=selectedGroup.match(/^([XRZ])(\d+)$/);if(m){box.value=m[1];qty.value=m[2]}}
+  qty.readOnly=source.value!=='Decision Qty';
+  box.disabled=source.value==='WMS';
+ }
+ source.addEventListener('change',sourceChanged);
+ box.addEventListener('change',()=>{if(source.value==='Suggested')sourceChanged()});
+ sourceChanged();
+ byId('rw-verify-form').addEventListener('submit',event=>{
+  event.preventDefault();message.textContent='';
+  const selectedBox=box.value,n=Number(qty.value),b=baseline(row.sku,selectedBox);
+  if(!Number.isSafeInteger(n)||n<1){message.textContent='Enter a positive whole IP quantity.';return;}
+  if(!who.value.trim()||!notes.value.trim()){message.textContent='Enter tester identity and physical findings.';return;}
+  if((test.value==='Yes'&&outcome.value==='Not Tested')||(test.value==='No'&&outcome.value!=='Not Tested')){message.textContent='Physical test completion and outcome disagree.';return;}
+  if(source.value==='WMS'&&(selectedBox!==b.wmsBox||n!==b.wmsQty)){message.textContent='WMS values do not match the published baseline.';return;}
+  if(source.value==='Suggested'&&n!==b.suggested){message.textContent='Suggested quantity does not match the selected box.';return;}
+  const candidate=candidates.get(row.sku+'|'+selectedBox);
+  if(source.value==='Decision Qty'&&(!candidate||candidate.decision_qty!==n)){message.textContent='A matching validated Python Decision Qty artifact must be imported first.';return;}
+  const when=new Date(),rec=source.value==='Decision Qty'?candidate.layout:(source.value==='Suggested'?data.items[row.sku].modes[selectedBox].suggested:null);
+  const headers=['Title','VerificationID','SKU','Box','IPQty','PackSource','TestOutcome','PhysicallyTested','TestedBy','VerifiedBy','TestedOn','VerificationNotes','WMSBaseline','SuggestedBaseline','RecipeID','RecipeSource','SourceRunID','RelatedFeedbackIDs','ReviewStatus','ReviewDate','CreatedForDemo'];
+  const vals=['Verification draft '+row.sku,'DRAFT-'+when.getTime(),row.sku,selectedBox,n,source.value,outcome.value,test.value,who.value.trim(),' ',when.toISOString(),notes.value.trim(),pack(b.wmsBox,b.wmsQty),pack(selectedBox,b.suggested),rec?.recipe_id||'',source.value,data.run_id||'',same.map(x=>x.id).filter(Boolean).join('; '),'Draft','','No'];
+  const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv=[headers.map(csvCell).join(','),vals.map(csvCell).join(',')].join('\r\n')+'\r\n';
+  const url=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='Repack_Verification_DRAFT_'+row.sku+'_'+selectedBox+n+'.csv';
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  message.textContent='Draft exported locally. No SharePoint record or active standard was created.';
+ });
+}
 function draw(){
  const row=records.find(r=>r.index===active);if(!row)return;
  const same=records.filter(r=>r.sku===row.sku),freq=new Map();
@@ -167,6 +223,7 @@ function draw(){
  }
  html.push('</div><h3>Supervisor packing standard</h3><div class="rw-warning"><strong>Read-only investigation.</strong> The supervisor must physically verify and approve a WMS, Suggested, or Decision Qty plan before it becomes a local packing instruction. No SharePoint update or override publication occurs here. ICS retains official WMS authority.</div><p style="text-align:right"><button type="button" class="rw-btn" id="rw-return">Back to queue</button></p>');
  const target=dialog.querySelector('#rw-content');target.innerHTML=html.join('');
+ addVerificationForm(target,row,same);
  for(const button of target.querySelectorAll('[data-rw-group]'))button.addEventListener('click',()=>{
   selectedGroup=button.dataset.rwGroup||null;
   draw();
