@@ -44,7 +44,13 @@ function switchTab(tab,{updateHistory=true}={}){
   tabs.forEach(button=>{const active=button.dataset.repackTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1});
   if(updateHistory){const url=new URL(location.href);if(tab==='packout')url.searchParams.delete('section');else url.searchParams.set('section',tab);history.pushState(null,'',url.pathname+url.search+url.hash)}
   if(tab==='feedback')hasOpenedFeedback=true;
-  if(tab==='packout')window.dispatchEvent(new Event('resize'));
+  if(tab==='packout'){
+    window.dispatchEvent(new Event('resize'));
+    // Run after the section becomes visible; also covers initial page load.
+    requestAnimationFrame(()=>{
+      if(!sections.packout.hidden)window.repackFocusSku?.();
+    });
+  }
 }
 tabs.forEach(button=>button.addEventListener('click',()=>switchTab(button.dataset.repackTab)));
 window.addEventListener('popstate',()=>switchTab(new URL(location.href).searchParams.get('section')||'packout',{updateHistory:false}));
