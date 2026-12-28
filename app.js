@@ -401,7 +401,38 @@ function lookup(input){
   $('sku-input').value=sku;
   if(viewMode==='wms')boxType=wmsInfo(product).box;updateModeControls();
   $('viewer').classList.remove('hidden');$('notice').className='notice hidden';showBox(boxType);const url=new URL(location.href);url.searchParams.set('sku',clean);history.replaceState(null,'',url.pathname+url.search)}
-$('search-form').addEventListener('submit',e=>{e.preventDefault();lookup($('sku-input').value);focusSkuField()});
+// Hardware barcode scanners may omit the Enter suffix. Recognize rapid bursts
+// of keyboard input, then submit after a short quiet period. Normal manual
+// entry remains button/Enter-driven rather than submitting mid-typing.
+const skuInput=$('sku-input');
+let scanIdleTimer=null,scanFirstAt=0,scanLastAt=0,scanChanges=0,scanBurstFast=true;
+function resetScanBurst(){
+  clearTimeout(scanIdleTimer);scanIdleTimer=null;
+  scanFirstAt=0;scanLastAt=0;scanChanges=0;scanBurstFast=true;
+}
+skuInput.addEventListener('input',event=>{
+  clearTimeout(scanIdleTimer);
+  const value=skuInput.value.trim();
+  const now=performance.now();
+  // A large gap starts a new burst; individual scanner characters are fast.
+  if(!scanLastAt || now-scanLastAt>180){scanFirstAt=now;scanChanges=0;scanBurstFast=true}
+  else if(now-scanLastAt>120)scanBurstFast=false;
+  scanChanges++;
+  scanLastAt=now;
+  const pasted=event.inputType==='insertFromPaste' || event.inputType==='insertFromDrop';
+  if(value.length<6 || !/^[0-9A-Za-z-]+$/.test(value))return;
+  const captured=value;
+  scanIdleTimer=setTimeout(()=>{
+    const fastBurst=scanBurstFast && scanChanges>=6 && (scanLastAt-scanFirstAt)<=Math.max(500,(scanChanges-1)*120);
+    const shouldSubmit=pasted || fastBurst;
+    resetScanBurst();
+    if(shouldSubmit && !document.hidden && !$('packout-main').hidden && skuInput.value.trim()===captured){
+      lookup(captured);
+      focusSkuField();
+    }
+  },220);
+});
+$('search-form').addEventListener('submit',e=>{e.preventDefault();resetScanBurst();lookup(skuInput.value);focusSkuField()});
 document.querySelectorAll('.box-choice').forEach(el=>el.addEventListener('click',()=>{if(current)showBox(el.dataset.box)}));
 $('reset-view').addEventListener('click',()=>{yaw=INITIAL_YAW;pitch=INITIAL_PITCH;zoom=INITIAL_ZOOM;scheduleRedraw()});
 $('full-screen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('packout-sheet').requestFullscreen()}catch(e){notice('Full-screen display is not supported in this browser.',true)}});
