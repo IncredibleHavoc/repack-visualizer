@@ -362,6 +362,15 @@ function isbn10To13(value){
   for(let i=0;i<12;i++)sum+=Number(core[i])*(i%2===0?1:3);
   return core+String((10-sum%10)%10);
 }
+// Keep the keyboard-wedge scanner ready. Selecting the previous SKU lets the
+// next scan overwrite it without needing an additional tap or manual clear.
+function focusSkuField(){
+  const input=$('sku-input');
+  if($('packout-main').hidden || document.hidden)return;
+  input.focus({preventScroll:true});
+  input.select();
+}
+window.repackFocusSku=focusSkuField;
 function lookup(input){
   if(!dataset)return;
   const raw=String(input??'').trim();
@@ -392,7 +401,7 @@ function lookup(input){
   $('sku-input').value=sku;
   if(viewMode==='wms')boxType=wmsInfo(product).box;updateModeControls();
   $('viewer').classList.remove('hidden');$('notice').className='notice hidden';showBox(boxType);const url=new URL(location.href);url.searchParams.set('sku',clean);history.replaceState(null,'',url.pathname+url.search)}
-$('search-form').addEventListener('submit',e=>{e.preventDefault();lookup($('sku-input').value)});
+$('search-form').addEventListener('submit',e=>{e.preventDefault();lookup($('sku-input').value);focusSkuField()});
 document.querySelectorAll('.box-choice').forEach(el=>el.addEventListener('click',()=>{if(current)showBox(el.dataset.box)}));
 $('reset-view').addEventListener('click',()=>{yaw=INITIAL_YAW;pitch=INITIAL_PITCH;zoom=INITIAL_ZOOM;scheduleRedraw()});
 $('full-screen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('packout-sheet').requestFullscreen()}catch(e){notice('Full-screen display is not supported in this browser.',true)}});
@@ -453,6 +462,7 @@ $('scan-button').addEventListener('click',async()=>{
         stopScan();
         $('sku-input').value=code;
         lookup(code);
+        focusSkuField();
       }
     );
     if(session!==scanSession || !modal.open){controls.stop();return}
