@@ -13,12 +13,12 @@
   const offIcon = onIcon.replace('</svg>', '<path d="M5 5 35 39" stroke="#b95454" stroke-width="3.3" stroke-linecap="round"/></svg>');
   const css=document.createElement('style');
   css.textContent = `
-    #rapid-slider{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;height:56px;border:2px solid #8daabd;border-radius:31px;background:#d9e4ec;margin:14px 0 10px;overflow:hidden;box-shadow:inset 0 1px 4px #193b4d16;display:flex;align-items:center;justify-content:center;color:#1a405c;font:650 13px system-ui;z-index:1}
+    #rapid-slider{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;height:64px;border:2px solid #8daabd;border-radius:31px;background:#d9e4ec;margin:14px 0 10px;overflow:hidden;box-shadow:inset 0 1px 4px #193b4d16;display:flex;align-items:center;justify-content:center;color:#1a405c;font:650 13px system-ui;z-index:1}
     #rapid-slider[aria-busy="true"]{opacity:.68}
-    #rapid-slider .rapid-label{pointer-events:none;text-align:center;padding:0 54px;font-size:clamp(11px,3vw,14px)}
-    #rapid-slider .rapid-goal{position:absolute;right:9px;top:50%;transform:translateY(-50%);height:37px;width:37px;display:grid;place-items:center;pointer-events:none}
+    #rapid-slider .rapid-label{pointer-events:none;text-align:center;padding:0 52px;font-size:clamp(15px,3.9vw,17px);font-weight:750;line-height:1.16;max-width:100%;text-wrap:balance}
+    #rapid-slider .rapid-goal{position:absolute;right:11px;top:50%;transform:translateY(-50%);height:37px;width:37px;display:grid;place-items:center;pointer-events:none}
     #rapid-slider .rapid-goal svg{width:27px;height:30px}
-    #rapid-slider .rapid-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:46px;border-radius:50%;display:grid;place-items:center;background:white;color:#214d6d;box-shadow:0 1px 5px #112f4c55;border:1px solid #b9cbd7;touch-action:none;cursor:grab;z-index:2;transform:translateX(var(--travel,0px))}
+    #rapid-slider .rapid-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:54px;border-radius:50%;display:grid;place-items:center;background:white;color:#214d6d;box-shadow:0 1px 5px #112f4c55;border:1px solid #b9cbd7;touch-action:none;cursor:grab;z-index:2;transform:translateX(var(--travel,0px))}
     #rapid-slider .rapid-thumb:focus-visible{outline:3px solid #e6a13f;outline-offset:1px}
     #rapid-slider .rapid-thumb svg{width:24px;height:24px}
     #rapid-slider.rapid-active{background:#e3eaf0}
@@ -34,8 +34,8 @@
     #rapid-toast .rapid-burst{background:#fff;color:#214d6d;border-radius:50%;width:154px;height:154px;display:grid;place-items:center;box-shadow:0 0 0 16px #ffffff25,0 8px 25px #0d283c55}
     #rapid-toast .rapid-burst svg{width:90px;height:104px}
     #rapid-toast .rapid-toast-text{background:white;color:#193b55;padding:15px 22px;border-radius:12px;font:750 18px/1.4 system-ui;max-width:90vw;box-shadow:0 8px 24px #0018}
-    #packout-main:not(.scan-ready) #rapid-slider{margin:8px 0 8px;height:50px}
-    #packout-main:not(.scan-ready) #rapid-slider .rapid-thumb{width:42px}
+    #packout-main:not(.scan-ready) #rapid-slider{margin:8px 0 8px;height:60px}
+    #packout-main:not(.scan-ready) #rapid-slider .rapid-thumb{width:52px}
     @media(max-width:600px){.site-header{gap:8px} #rapid-indicator{display:flex}}
     @media(prefers-reduced-motion:reduce){#rapid-slider .rapid-thumb{transition:none}}
   `;
@@ -78,7 +78,7 @@
   let enabled=false, activating=false, dragging=false, pointerStart=0, baseTravel=0;
   let armedAt=0,lastPeak=0,peaks=[],cooldown=0,gravity=null;
 
-  function maximum(){return Math.max(0,slider.getBoundingClientRect().width-54)}
+  function maximum(){return Math.max(0,slider.getBoundingClientRect().width-62)}
   function progress(px){
     slider.style.setProperty('--travel',px+'px');
     slider.style.setProperty('--fill',(Math.abs(px)/Math.max(maximum(),1)*100)+'%');
@@ -179,7 +179,7 @@
   async function activate(){
     if(enabled||activating)return;
     activating=true;slider.setAttribute('aria-busy','true');
-    message.textContent='Requesting camera and motion access…';
+    message.textContent='Step 1/3: Checking motion permission…';
     // Request motion FIRST, synchronously in the trusted slider release.
     // iOS motion permission needs transient activation. Concurrent camera prompts
     // can consume/suppress the gesture and obscure the motion failure.
@@ -205,6 +205,8 @@
         showMotionFallback();
         enabled=false;render();return;
       }
+      // No additional motion prompt is expected when a prior grant is reused.
+      message.textContent='Step 2/3: Motion granted. Waiting for camera permission…';
       // After motion has been granted, request the camera separately.
       if(!navigator.mediaDevices?.getUserMedia){
         message.textContent='Camera access is not supported in this browser.';
@@ -212,8 +214,9 @@
       }
       try{
         const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-        stream.getTracks().forEach(track=>track.stop());
         cameraOk=true;
+        message.textContent='Step 3/3: Camera granted. Activating rapid scanning…';
+        stream.getTracks().forEach(track=>track.stop());
       }catch(error){
         message.textContent='Camera request failed ('+(error?.name||'unknown')+'). Allow camera and slide again.';
         enabled=false;render();return;
@@ -226,7 +229,7 @@
       render();
       showInstruction();
     }catch(err){
-      message.textContent='Could not enable rapid scanning. Slide to retry.';
+      message.textContent='Rapid scan activation error: '+(err?.name||'Error')+': '+(err?.message||'unknown')+'. Slide to retry.';
       enabled=false;render();
     }finally{activating=false;slider.removeAttribute('aria-busy')}
   }
