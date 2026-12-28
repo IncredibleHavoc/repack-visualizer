@@ -1,1 +1,1 @@
-{"build":"2026.12.28.20","notes":"Restore exact v15 experimental rapid-scanning implementation for Safari permission comparison; standard app unchanged"}
+{"build":"2026.12.28.21","notes":"Experiment: swipe locks slider right with in-track Tap To Confirm; single direct motion-click followed by camera; cancel/retry remains available"}
