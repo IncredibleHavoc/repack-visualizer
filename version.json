@@ -1,1 +1,1 @@
-{"build":"2026.12.28.14","notes":"Fix rapid-scan iOS permissions: motion permission requested before camera; actionable rejection diagnostics and tap fallback"}
+{"build":"2026.12.28.15","notes":"Experimental rapid slider enlarged text and in-page motion/camera diagnostic stages to isolate activation failure"}
