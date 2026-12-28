@@ -4,11 +4,13 @@
 */
 (() => {
   'use strict';
-  const BUILD = '2026.12.28.23';
+  const BUILD = '2026.12.28.24';
   const VERSION_PATH = new URL('version.json', document.baseURI).pathname;
   const SW_PATH = new URL('service-worker.js', document.baseURI).pathname;
   const KEY = 'repack-seen-build';
   const $ = id => document.getElementById(id);
+  const footerVersion = $('repack-footer-version');
+  if (footerVersion) footerVersion.textContent = 'v' + BUILD;
   let busy = false, pending = '', formVisited = false;
 
   // sessionStorage is an optimization, not a source of truth. A cache-busted
