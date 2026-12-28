@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="description" content="Repack packout visualization. Search a SKU or scan a barcode to view the packing plan.">
   <title>Repack | Packout · Feedback · Audit</title>
-  <link rel="stylesheet" href="styles.css?v=2026.12.28.8">
+  <link rel="stylesheet" href="styles.css?v=2026.12.28.9">
   <link rel="stylesheet" href="feedback.css?v=2026.12.27.1">
 </head>
 <body>
@@ -23,11 +23,12 @@
     <nav class="repack-nav" role="tablist" aria-label="Repack sections">
       <button class="repack-tab active" data-repack-tab="packout" role="tab" aria-selected="true" type="button">Packout</button>
       <button class="repack-tab" data-repack-tab="feedback" role="tab" aria-selected="false" type="button">Feedback</button>
-      <button class="repack-tab" data-repack-tab="audit" role="tab" aria-selected="false" type="button">Supervisor Audit</button>
+      <button class="repack-tab" data-repack-tab="audit" role="tab" aria-selected="false" type="button"><span class="audit-tab-full">Supervisor Audit</span><span class="audit-tab-short">Audit</span></button>
     </nav>
     <main id="packout-main" class="scan-ready">
       <section class="scan-welcome" aria-labelledby="scan-welcome-title">
         <p class="scan-welcome-eyebrow">REPACK · SCAN STATION</p>
+        <div class="mobile-scan-icon" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64" fill="none"><path d="M9 22V12a4 4 0 0 1 4-4h10M41 8h10a4 4 0 0 1 4 4v10M55 42v10a4 4 0 0 1-4 4H41M23 56H13a4 4 0 0 1-4-4V42M8 32h48M19 25v14m7-14v14m5-14v14m8-14v14m6-14v14" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
         <h1 id="scan-welcome-title">Scan Item Barcode <span>or Use Keypad to Enter SKU / UPC</span></h1>
         <div class="scan-location-callout" aria-hidden="true">
           <span class="scan-location-label">Scan Item</span>
@@ -39,13 +40,13 @@
       </section>
       <section class="search-bar" aria-label="Find an item">
         <form id="search-form" class="search-form" autocomplete="off">
-          <label for="sku-input">SKU / ISBN</label>
+          <label for="sku-input">SKU / <span class="sku-label-old">ISBN</span><span class="sku-label-mobile">UPC</span></label>
           <input id="sku-input" type="search" inputmode="numeric" enterkeyhint="search" placeholder="Enter SKU or scan barcode" aria-label="SKU" maxlength="32" autofocus>
           <button type="submit" class="primary-button">View packout</button>
         </form>
         <button id="scan-button" type="button" class="scan-button" aria-label="Scan barcode with camera" title="Scan barcode">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16M7 9v6m3-6v6m4-6v6m3-6v6" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg>
-          <span>Scan</span>
+          <span class="scan-button-text">Scan</span><span class="scan-button-mobile">Camera Scan</span>
         </button>
       </section>
       <div id="notice" class="notice" role="status" aria-live="polite">Loading approved packout data…</div>
@@ -104,10 +105,10 @@
     <div class="scanner-target" aria-hidden="true"></div>
     <p id="scanner-note">Point your camera at a barcode. Camera permission is required.</p>
   </dialog>
-  <script src="app.js?v=2026.12.28.8" defer></script>
+  <script src="app.js?v=2026.12.28.9" defer></script>
   <script src="feedback.js?v=2026.12.28.3" defer></script>
   <script src="audit.js?v=2026.12.28.1" defer></script>
-  <script src="update-manager.js?v=2026.12.28.8" defer></script>
+  <script src="update-manager.js?v=2026.12.28.9" defer></script>
   <script src="audit-investigation.js?v=2026.12.28.5" defer></script>
 </body>
 </html>
