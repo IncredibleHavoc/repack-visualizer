@@ -5,12 +5,12 @@
   const $ = id => document.getElementById(id);
   const style = document.createElement('style');
   style.textContent = `
-    #repack-shake-test-panel{position:fixed;right:0;top:43%;z-index:9000;display:flex;width:min(294px,calc(100vw - 18px));min-height:126px;border-radius:13px 0 0 13px;background:#173c56;color:#fff;box-shadow:-3px 4px 16px #001c3150;font:600 13px/1.4 system-ui;transform:translateX(calc(100% - 46px));transition:transform .25s ease;box-sizing:border-box}
+    #repack-shake-test-panel{position:fixed;right:0;bottom:calc(16px + env(safe-area-inset-bottom, 0px));z-index:9000;display:flex;align-items:flex-end;width:min(294px,calc(100vw - 18px));color:#fff;font:600 13px/1.4 system-ui;transform:translateX(calc(100% - 46px));transition:transform .25s ease;box-sizing:border-box;pointer-events:none}
     #repack-shake-test-panel.shake-open{transform:translateX(0)}
     #repack-shake-test-panel button{font:inherit;cursor:pointer}
-    #shake-dock{align-self:stretch;display:flex;flex:none;align-items:center;justify-content:center;width:46px;border:0;border-right:1px solid #ffffff35;background:transparent;color:#fff;padding:0;border-radius:13px 0 0 13px}
-    #shake-dock svg{width:29px;height:29px;display:block}
-    #shake-content{min-width:0;flex:1;padding:13px 12px}
+    #shake-dock{align-self:flex-end;display:flex;flex:none;align-items:center;justify-content:center;width:46px;height:58px;border:0;background:#173c56;color:#fff;padding:0;border-radius:13px 0 0 13px;box-shadow:-3px 3px 13px #001c3150;pointer-events:auto}
+    #shake-dock svg{width:34px;height:38px;display:block}
+    #shake-content{min-width:0;flex:1;padding:13px 12px;background:#173c56;border-radius:12px 0 0 0;box-shadow:-3px 3px 13px #001c3150;pointer-events:auto}
     #shake-content strong{display:block;font-size:15px;margin-bottom:9px}
     #shake-enable{border:0;background:white;color:#173c56;border-radius:7px;padding:10px 13px;font-weight:750}
     #shake-enable:disabled{opacity:.8}
@@ -24,11 +24,11 @@
   panel.setAttribute('aria-label','Shake-to-reset experiment');
   panel.innerHTML = `
     <button id="shake-dock" type="button" aria-expanded="false" aria-controls="shake-content" aria-label="Open shake settings" title="Shake-to-reset settings">
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <path d="M11 7 8 9 M21 7l3 2M7 15l-3 2m24-2 3 2M8 23l-3 3m19-3 3 3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-        <rect x="10" y="5" width="12" height="22" rx="3" stroke="currentColor" stroke-width="2.4"/>
-        <path d="M14 23h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        <path id="shake-off-mark" d="M6 4 27 29" stroke="#ffb5ad" stroke-width="2.6" stroke-linecap="round"/>
+      <svg viewBox="0 0 40 44" fill="none" aria-hidden="true">
+        <rect x="13" y="5" width="14" height="34" rx="4" stroke="currentColor" stroke-width="2.6"/>
+        <path d="M18 35h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M9 12 4 17 9 22 4 27 9 32 M31 12 36 17 31 22 36 27 31 32" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path id="shake-off-mark" d="M5 5 35 39" stroke="#ffb5ad" stroke-width="2.9" stroke-linecap="round"/>
       </svg>
     </button>
     <div id="shake-content">
