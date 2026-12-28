@@ -226,6 +226,14 @@
       render();
     }
   }
+  // Safari can consume the first tap as focus after the drag's pointer capture.
+  // A genuine touchend is an iOS user-activation event. Request permission
+  // directly during that event, and suppress its following synthetic click.
+  confirm.addEventListener('touchend',event=>{
+    if(event.cancelable)event.preventDefault();
+    activate();
+  },{passive:false});
+  // Keyboard/desktop accessibility and browsers without touch use click.
   confirm.addEventListener('click',activate);
   thumb.addEventListener('pointerdown',e=>{
     if(activating||pending)return;
