@@ -73,10 +73,11 @@
 .scan-location-callout{display:none;pointer-events:none;position:fixed;left:16px;bottom:24px;width:360px;height:405px;z-index:3}
 .scan-location-label{position:absolute;top:0;left:124px;white-space:nowrap;color:#174963;font-weight:900;font-size:clamp(29px,3vw,42px);letter-spacing:-.02em;text-shadow:0 2px 2px #e9eef2}
 .scan-location-callout svg{position:absolute;left:0;bottom:0;width:360px;height:355px;overflow:visible;filter:drop-shadow(0 3px 2px #ffffffb8)}
-/* CSS cannot identify physical screen inches. A tall desktop-size portrait viewport
-   approximates a display larger than a 13-inch tablet. */
-@media (orientation:portrait) and (min-width:820px) and (min-height:1450px){
- #packout-main.scan-ready .scan-location-callout{display:block}
+/* The oversized scanner-location arrow is for Windows kiosk stations.
+   iPadOS remains excluded regardless of its screen resolution. Minimum
+   usable portrait viewport prevents the arrow from crowding small windows. */
+@media (orientation:portrait) and (min-width:500px) and (min-height:800px){
+ html.repack-windows #packout-main.scan-ready .scan-location-callout{display:block}
 }
 @media(max-width:800px){
  #packout-main.scan-ready .scan-welcome{padding:27px 4px 0}
