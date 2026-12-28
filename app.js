@@ -371,6 +371,12 @@ function isbn10To13(value){
 function focusSkuField(){
   const input=$('sku-input');
   if($('packout-main').hidden || document.hidden)return;
+  // Phones: viewing the result must not raise the on-screen keypad.
+  // Preserve initial input behavior and uninterrupted Windows wedge scanning.
+  if(window.matchMedia('(max-width: 600px)').matches && !$('viewer').classList.contains('hidden')){
+    if(document.activeElement===input)input.blur();
+    return;
+  }
   input.focus({preventScroll:true});
   input.select();
 }
