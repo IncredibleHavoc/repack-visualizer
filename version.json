@@ -1,1 +1,1 @@
-{"build":"2026.12.28.8","notes":"Show scanner-location arrow only for portrait Windows workstations with usable viewport, never iPadOS; preserve scan-ready behavior"}
+{"build":"2026.12.28.9","notes":"Phone scan-ready layout matches approved compact mockup; preserve autofocus, touch keyboard behavior and barcode timing"}
