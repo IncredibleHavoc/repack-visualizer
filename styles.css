@@ -63,3 +63,25 @@
  #packout-main.scan-ready .primary-button,#packout-main.scan-ready .scan-button{height:54px;font-size:12px;padding:0 10px}
  #packout-main.scan-ready .notice{font-size:13px}
 }
+
+/* v2026.12.28.7 — portrait kiosk idle screen, no trigger instructions. */
+#packout-main.scan-ready .scan-welcome{padding:clamp(36px,6vh,90px) 12px 0}
+.scan-welcome-eyebrow{margin:0 0 30px;font-size:clamp(16px,2vw,24px)}
+.scan-welcome h1{max-width:980px;margin:0 auto;font-size:clamp(36px,5.2vw,75px);line-height:1.18;font-weight:850;letter-spacing:-.025em}
+.scan-welcome h1 span{display:block;margin-top:12px}
+#packout-main.scan-ready .search-bar{margin-top:50px}
+.scan-location-callout{display:none;pointer-events:none;position:fixed;left:16px;bottom:24px;width:360px;height:405px;z-index:3}
+.scan-location-label{position:absolute;top:0;left:124px;white-space:nowrap;color:#174963;font-weight:900;font-size:clamp(29px,3vw,42px);letter-spacing:-.02em;text-shadow:0 2px 2px #e9eef2}
+.scan-location-callout svg{position:absolute;left:0;bottom:0;width:360px;height:355px;overflow:visible;filter:drop-shadow(0 3px 2px #ffffffb8)}
+/* CSS cannot identify physical screen inches. A tall desktop-size portrait viewport
+   approximates a display larger than a 13-inch tablet. */
+@media (orientation:portrait) and (min-width:820px) and (min-height:1450px){
+ #packout-main.scan-ready .scan-location-callout{display:block}
+}
+@media(max-width:800px){
+ #packout-main.scan-ready .scan-welcome{padding:27px 4px 0}
+ .scan-welcome-eyebrow{font-size:14px;margin-bottom:17px}
+ .scan-welcome h1{font-size:clamp(29px,6vw,45px);line-height:1.2}
+ .scan-welcome h1 span{margin-top:9px}
+ #packout-main.scan-ready .search-bar{margin-top:22px}
+}
