@@ -1,4 +1,8 @@
 'use strict';
+// Scanner-location signage is workstation-specific, not a physical-inch estimate.
+// Edge on Windows exposes Windows through userAgentData or legacy platform/UA.
+const repackOS = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
+if (/Windows|Win32|Win64|WinCE/i.test(repackOS)) document.documentElement.classList.add('repack-windows');
 // Read-only viewer: all recipes are prepared and published offline.
 const COLORS={M:'#4b8bb6',S1:'#d77780',S2:'#d59d53',S3:'#9d7dc1'};
 const $ = (id)=>document.getElementById(id);
