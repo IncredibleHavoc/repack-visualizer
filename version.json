@@ -1,1 +1,1 @@
-{"build":"2026.12.28.11","notes":"Shake test uses collapsible edge control; remove redundant New Scan. Phone packout result no longer refocuses number keypad; Windows focus unchanged."}
+{"build":"2026.12.28.12","notes":"Test-only shake drawer: compact 46x58 lower-right tab and more recognizable vibrating phone symbol; no motion logic changes"}
