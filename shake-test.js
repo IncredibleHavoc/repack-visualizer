@@ -1,111 +1,223 @@
-/* Opt-in experimental motion feature. Loaded only for ?shake_test=1. */
+/* Experimental rapid scanning — loaded only by ?shake_test=1.
+   Preserves the standard app's barcode scanner and packout renderer.
+*/
 (() => {
   'use strict';
   if (new URL(location.href).searchParams.get('shake_test') !== '1') return;
   const $ = id => document.getElementById(id);
-  const style = document.createElement('style');
-  style.textContent = `
-    #repack-shake-test-panel{position:fixed;right:0;bottom:calc(16px + env(safe-area-inset-bottom, 0px));z-index:9000;display:flex;align-items:flex-end;width:min(294px,calc(100vw - 18px));color:#fff;font:600 13px/1.4 system-ui;transform:translateX(calc(100% - 46px));transition:transform .25s ease;box-sizing:border-box;pointer-events:none}
-    #repack-shake-test-panel.shake-open{transform:translateX(0)}
-    #repack-shake-test-panel button{font:inherit;cursor:pointer}
-    #shake-dock{align-self:flex-end;display:flex;flex:none;align-items:center;justify-content:center;width:46px;height:58px;border:0;background:#173c56;color:#fff;padding:0;border-radius:13px 0 0 13px;box-shadow:-3px 3px 13px #001c3150;pointer-events:auto}
-    #shake-dock svg{width:34px;height:38px;display:block}
-    #shake-content{min-width:0;flex:1;padding:13px 12px;background:#173c56;border-radius:12px 0 0 0;box-shadow:-3px 3px 13px #001c3150;pointer-events:auto}
-    #shake-content strong{display:block;font-size:15px;margin-bottom:9px}
-    #shake-enable{border:0;background:white;color:#173c56;border-radius:7px;padding:10px 13px;font-weight:750}
-    #shake-enable:disabled{opacity:.8}
-    #shake-status{font-size:12px;margin-top:9px;font-weight:450}
-    #shake-dock:focus-visible,#shake-enable:focus-visible{outline:3px solid #f2a93b;outline-offset:-2px}
-    @media(prefers-reduced-motion:reduce){#repack-shake-test-panel{transition:none}}
+  const mobile = matchMedia('(max-width: 600px)');
+  // Physical gesture feature is not exposed on Windows kiosk or large screens.
+  if (!mobile.matches) return;
+
+  const onIcon = `<svg viewBox="0 0 40 44" fill="none" aria-hidden="true"><rect x="13" y="5" width="14" height="34" rx="4" stroke="currentColor" stroke-width="2.6"/><path d="M18 35h4M9 12 4 17 9 22 4 27 9 32M31 12 36 17 31 22 36 27 31 32" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const offIcon = onIcon.replace('</svg>', '<path d="M5 5 35 39" stroke="#b95454" stroke-width="3.3" stroke-linecap="round"/></svg>');
+  const css=document.createElement('style');
+  css.textContent = `
+    #rapid-slider{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;height:56px;border:2px solid #8daabd;border-radius:31px;background:#d9e4ec;margin:14px 0 10px;overflow:hidden;box-shadow:inset 0 1px 4px #193b4d16;display:flex;align-items:center;justify-content:center;color:#1a405c;font:650 13px system-ui;z-index:1}
+    #rapid-slider[aria-busy="true"]{opacity:.68}
+    #rapid-slider .rapid-label{pointer-events:none;text-align:center;padding:0 54px;font-size:clamp(11px,3vw,14px)}
+    #rapid-slider .rapid-goal{position:absolute;right:9px;top:50%;transform:translateY(-50%);height:37px;width:37px;display:grid;place-items:center;pointer-events:none}
+    #rapid-slider .rapid-goal svg{width:27px;height:30px}
+    #rapid-slider .rapid-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:46px;border-radius:50%;display:grid;place-items:center;background:white;color:#214d6d;box-shadow:0 1px 5px #112f4c55;border:1px solid #b9cbd7;touch-action:none;cursor:grab;z-index:2;transform:translateX(var(--travel,0px))}
+    #rapid-slider .rapid-thumb:focus-visible{outline:3px solid #e6a13f;outline-offset:1px}
+    #rapid-slider .rapid-thumb svg{width:24px;height:24px}
+    #rapid-slider.rapid-active{background:#e3eaf0}
+    #rapid-slider.rapid-active .rapid-goal{right:auto;left:10px}
+    #rapid-slider.rapid-active .rapid-thumb{left:auto;right:3px;transform:translateX(var(--travel,0px))}
+    #rapid-slider .rapid-fill{position:absolute;inset:0 auto 0 0;width:var(--fill,0%);background:#92b0c3;opacity:.35;pointer-events:none}
+    #rapid-slider.rapid-active .rapid-fill{left:auto;right:0}
+    #rapid-indicator{display:none;align-items:center;justify-content:center;color:#284d6b;width:36px;height:38px;margin-left:auto;flex:none}
+    #rapid-indicator svg{width:26px;height:30px}
+    #rapid-message{font:550 12px/1.4 system-ui;color:#6d5360;text-align:center;min-height:0}
+    #rapid-toast{position:fixed;inset:0;z-index:11000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:26px;background:#102d47a8;color:#fff;text-align:center;pointer-events:none}
+    #rapid-toast.rapid-show{display:flex}
+    #rapid-toast .rapid-burst{background:#fff;color:#214d6d;border-radius:50%;width:154px;height:154px;display:grid;place-items:center;box-shadow:0 0 0 16px #ffffff25,0 8px 25px #0d283c55}
+    #rapid-toast .rapid-burst svg{width:90px;height:104px}
+    #rapid-toast .rapid-toast-text{background:white;color:#193b55;padding:15px 22px;border-radius:12px;font:750 18px/1.4 system-ui;max-width:90vw;box-shadow:0 8px 24px #0018}
+    #packout-main:not(.scan-ready) #rapid-slider{margin:8px 0 8px;height:50px}
+    #packout-main:not(.scan-ready) #rapid-slider .rapid-thumb{width:42px}
+    @media(max-width:600px){.site-header{gap:8px} #rapid-indicator{display:flex}}
+    @media(prefers-reduced-motion:reduce){#rapid-slider .rapid-thumb{transition:none}}
   `;
-  document.head.appendChild(style);
-  const panel = document.createElement('aside');
-  panel.id = 'repack-shake-test-panel';
-  panel.setAttribute('aria-label','Shake-to-reset experiment');
-  panel.innerHTML = `
-    <button id="shake-dock" type="button" aria-expanded="false" aria-controls="shake-content" aria-label="Open shake settings" title="Shake-to-reset settings">
-      <svg viewBox="0 0 40 44" fill="none" aria-hidden="true">
-        <rect x="13" y="5" width="14" height="34" rx="4" stroke="currentColor" stroke-width="2.6"/>
-        <path d="M18 35h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M9 12 4 17 9 22 4 27 9 32 M31 12 36 17 31 22 36 27 31 32" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-        <path id="shake-off-mark" d="M5 5 35 39" stroke="#ffb5ad" stroke-width="2.9" stroke-linecap="round"/>
-      </svg>
-    </button>
-    <div id="shake-content">
-      <strong>Shake-to-reset TEST</strong>
-      <button id="shake-enable" type="button">Enable shake</button>
-      <div id="shake-status" role="status">Not enabled. Normal scanning works without shake.</div>
-    </div>
-  `;
-  document.body.appendChild(panel);
-  const status=$('shake-status'), enable=$('shake-enable'), dock=$('shake-dock');
-  const viewer=$('viewer'), main=$('packout-main');
-  let enabled=false,armedAt=0,lastPeak=0,peaks=[],cooldown=0,gravity=null;
-  function setOpen(open){
-    panel.classList.toggle('shake-open',open);
-    dock.setAttribute('aria-expanded',String(open));
-    dock.setAttribute('aria-label',open?'Close shake settings':'Open shake settings');
+  document.head.append(css);
+
+  const header=document.querySelector('.site-header');
+  const indicator=document.createElement('span');
+  indicator.id='rapid-indicator';
+  indicator.setAttribute('role','status');
+  indicator.setAttribute('aria-label','Rapid scanning off');
+  indicator.innerHTML=offIcon;
+  header.append(indicator);
+
+  const slider=document.createElement('div');
+  slider.id='rapid-slider';
+  slider.setAttribute('role','group');
+  slider.setAttribute('aria-label','Rapid scanning control');
+  slider.innerHTML=`
+    <span class="rapid-fill"></span>
+    <span class="rapid-label">Slide for rapid scanning</span>
+    <span class="rapid-goal">${onIcon}</span>
+    <button class="rapid-thumb" type="button" aria-label="Slide right to enable rapid scanning">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>`;
+  const search=document.querySelector('#packout-main .search-bar');
+  search.insertAdjacentElement('afterend',slider);
+  const message=document.createElement('div');
+  message.id='rapid-message';
+  message.setAttribute('role','status');
+  slider.after(message);
+
+  const toast=document.createElement('div');
+  toast.id='rapid-toast';
+  toast.setAttribute('aria-live','polite');
+  toast.innerHTML=`<div class="rapid-burst">${onIcon}</div><div class="rapid-toast-text">Shake to quickly go to next scan</div>`;
+  document.body.append(toast);
+  const thumb=slider.querySelector('.rapid-thumb');
+  const label=slider.querySelector('.rapid-label');
+  const goal=slider.querySelector('.rapid-goal');
+  let enabled=false, activating=false, dragging=false, pointerStart=0, baseTravel=0;
+  let armedAt=0,lastPeak=0,peaks=[],cooldown=0,gravity=null;
+
+  function maximum(){return Math.max(0,slider.getBoundingClientRect().width-54)}
+  function progress(px){
+    slider.style.setProperty('--travel',px+'px');
+    slider.style.setProperty('--fill',(Math.abs(px)/Math.max(maximum(),1)*100)+'%');
   }
-  dock.addEventListener('click',()=>setOpen(!panel.classList.contains('shake-open')));
-  const activePackout=()=>!document.hidden && !main.hidden && !viewer.classList.contains('hidden') && !$('scanner-modal').open;
-  function resetPackout(){
+  function resetThumb(){progress(0)}
+  function render(){
+    slider.classList.toggle('rapid-active',enabled);
+    label.textContent=enabled?'Slide to disable rapid scanning':'Slide for rapid scanning';
+    goal.innerHTML=enabled?offIcon:onIcon;
+    thumb.setAttribute('aria-label',enabled?'Slide left to disable rapid scanning':'Slide right to enable rapid scanning');
+    thumb.innerHTML=enabled
+      ? '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    indicator.innerHTML=enabled?onIcon:offIcon;
+    indicator.setAttribute('aria-label',enabled?'Rapid scanning enabled':'Rapid scanning disabled');
+    resetThumb();
+  }
+  function showInstruction(){
+    toast.classList.add('rapid-show');
+    const burst=toast.querySelector('.rapid-burst');
+    const target=indicator.getBoundingClientRect();
+    const from=burst.getBoundingClientRect();
+    const dx=target.left+target.width/2-(from.left+from.width/2);
+    const dy=target.top+target.height/2-(from.top+from.height/2);
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches && burst.animate){
+      burst.animate([{transform:'translate(0,0) scale(1)',opacity:1,offset:0},
+                     {transform:'translate(0,0) scale(1)',opacity:1,offset:.35},
+                     {transform:`translate(${dx}px,${dy}px) scale(.17)`,opacity:.15,offset:1}],
+                    {duration:1600,easing:'ease-in-out'});
+    }
+    setTimeout(()=>toast.classList.remove('rapid-show'),1650);
+  }
+  function disable(){
+    enabled=false;activating=false;
+    window.removeEventListener('devicemotion',onMotion);
+    peaks=[];gravity=null;
+    message.textContent='';
+    render();
+  }
+  function activePackout(){
+    return enabled&&!document.hidden&&!$('packout-main').hidden&&!$('viewer').classList.contains('hidden')&&!$('scanner-modal').open;
+  }
+  function nextScan(){
     if(!activePackout())return;
+    const viewer=$('viewer'), main=$('packout-main');
     viewer.classList.add('hidden');
     main.classList.add('scan-ready');
     $('sku-input').value='';
+    $('sku-input').blur();
     $('notice').className='notice';
     $('notice').textContent='Ready for next scan.';
     const url=new URL(location.href);
     url.searchParams.delete('sku');
     history.replaceState(null,'',url.pathname+url.search+url.hash);
-    // On phones do not open the software keyboard after shake reset.
-    if(!window.matchMedia('(max-width: 600px)').matches)window.repackFocusSku?.();
-    status.textContent='Reset complete. Ready for another scan.';
-    peaks=[];
-    cooldown=performance.now()+1800;
-    setOpen(false);
+    window.scrollTo({top:0,behavior:'instant'});
+    peaks=[];cooldown=performance.now()+1800;
+    // Reuse the existing app camera scanner; no duplicate barcode reader.
+    $('scan-button').click();
   }
-  function onMotion(event){
-    if(!enabled||!activePackout()){peaks=[];return;}
+  function onMotion(e){
+    if(!activePackout()){peaks=[];return}
     const now=performance.now();
     if(now<armedAt||now<cooldown)return;
-    const a=event.acceleration;
-    let magnitude=0;
-    if(a && [a.x,a.y,a.z].every(Number.isFinite)){
-      magnitude=Math.hypot(a.x,a.y,a.z);
-    }else{
-      const g=event.accelerationIncludingGravity;
+    const a=e.acceleration;let magnitude=0;
+    if(a&&[a.x,a.y,a.z].every(Number.isFinite))magnitude=Math.hypot(a.x,a.y,a.z);
+    else{
+      const g=e.accelerationIncludingGravity;
       if(!g||![g.x,g.y,g.z].every(Number.isFinite))return;
       if(!gravity){gravity=[g.x,g.y,g.z];return;}
-      const delta=[g.x-gravity[0],g.y-gravity[1],g.z-gravity[2]];
+      const d=[g.x-gravity[0],g.y-gravity[1],g.z-gravity[2]];
       gravity=gravity.map((old,i)=>old*.85+[g.x,g.y,g.z][i]*.15);
-      magnitude=Math.hypot(...delta);
+      magnitude=Math.hypot(...d);
     }
     if(magnitude<13||now-lastPeak<120)return;
-    lastPeak=now;
-    peaks.push(now);
-    peaks=peaks.filter(t=>now-t<1000);
-    if(peaks.length>=3)resetPackout();
+    lastPeak=now;peaks.push(now);peaks=peaks.filter(t=>now-t<1000);
+    if(peaks.length>=3)nextScan();
   }
-  enable.addEventListener('click',async()=>{
-    if(enabled)return;
-    if(!window.DeviceMotionEvent){status.textContent='Motion sensors unavailable in this browser.';return;}
+
+  async function activate(){
+    if(enabled||activating)return;
+    activating=true;slider.setAttribute('aria-busy','true');
+    message.textContent='Requesting camera and motion access…';
+    // Both permission requests begin from the same completed physical slider gesture.
+    // Safari may still show two separate native permission prompts.
+    const motionPromise=typeof DeviceMotionEvent!=='undefined'
+      ? (typeof DeviceMotionEvent.requestPermission==='function'
+        ? DeviceMotionEvent.requestPermission()
+        : Promise.resolve('granted'))
+      : Promise.resolve('unavailable');
+    const cameraPromise=navigator.mediaDevices?.getUserMedia
+      ? navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+      : Promise.reject(new Error('Camera unavailable'));
+    let motion='unavailable',cameraOk=false;
     try{
-      if(typeof DeviceMotionEvent.requestPermission==='function'){
-        // iOS requires this in a direct user gesture. Never request silently.
-        const permission=await DeviceMotionEvent.requestPermission();
-        if(permission!=='granted'){status.textContent='Motion permission was not granted.';return;}
+      const results=await Promise.allSettled([motionPromise,cameraPromise]);
+      if(results[1].status==='fulfilled'){
+        results[1].value.getTracks().forEach(track=>track.stop());
+        cameraOk=true;
+      }
+      if(results[0].status==='fulfilled')motion=results[0].value;
+      if(motion!=='granted'||!cameraOk){
+        message.textContent='Rapid scan not enabled: '+(motion!=='granted'?'allow motion access': 'allow camera access')+'. Slide again to retry.';
+        enabled=false;render();return;
       }
       enabled=true;
       armedAt=performance.now()+1200;
       window.addEventListener('devicemotion',onMotion,{passive:true});
-      enable.textContent='Shake enabled';
-      enable.disabled=true;
-      $('shake-off-mark').style.display='none';
-      status.textContent='Enabled. Shake while viewing a packout to reset.';
-      setOpen(false);
-    }catch(error){
-      status.textContent='Motion access failed: '+(error?.message||'unsupported');
+      message.textContent='';
+      render();
+      showInstruction();
+    }catch(err){
+      message.textContent='Could not enable rapid scanning. Slide to retry.';
+      enabled=false;render();
+    }finally{activating=false;slider.removeAttribute('aria-busy')}
+  }
+  thumb.addEventListener('pointerdown',e=>{
+    if(activating)return;
+    dragging=true;pointerStart=e.clientX;baseTravel=maximum();
+    thumb.setPointerCapture(e.pointerId);
+  });
+  thumb.addEventListener('pointermove',e=>{
+    if(!dragging)return;
+    const delta=e.clientX-pointerStart;
+    progress(enabled?Math.max(-baseTravel,Math.min(0,delta)):Math.min(baseTravel,Math.max(0,delta)));
+  });
+  thumb.addEventListener('pointerup',e=>{
+    if(!dragging)return;
+    dragging=false;
+    const delta=e.clientX-pointerStart;
+    const complete=enabled?delta<=-baseTravel*.78:delta>=baseTravel*.78;
+    if(complete){if(enabled)disable();else activate()}
+    else resetThumb();
+  });
+  thumb.addEventListener('pointercancel',()=>{dragging=false;resetThumb()});
+  thumb.addEventListener('lostpointercapture',()=>{if(dragging){dragging=false;resetThumb()}});
+  thumb.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '||(!enabled&&e.key==='ArrowRight')||(enabled&&e.key==='ArrowLeft')){
+      e.preventDefault();if(enabled)disable();else activate();
     }
   });
+  render();
 })();
