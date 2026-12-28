@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="description" content="Repack packout visualization. Search a SKU or scan a barcode to view the packing plan.">
   <title>Repack | Packout · Feedback · Audit</title>
-  <link rel="stylesheet" href="styles.css?v=2026.12.27.1">
+  <link rel="stylesheet" href="styles.css?v=2026.12.28.6">
   <link rel="stylesheet" href="feedback.css?v=2026.12.27.1">
 </head>
 <body>
@@ -25,7 +25,19 @@
       <button class="repack-tab" data-repack-tab="feedback" role="tab" aria-selected="false" type="button">Feedback</button>
       <button class="repack-tab" data-repack-tab="audit" role="tab" aria-selected="false" type="button">Supervisor Audit</button>
     </nav>
-    <main id="packout-main">
+    <main id="packout-main" class="scan-ready">
+      <section class="scan-welcome" aria-labelledby="scan-welcome-title">
+        <div class="scan-welcome-symbol" aria-hidden="true">▥</div>
+        <p class="scan-welcome-eyebrow">REPACK · SCAN STATION</p>
+        <h1 id="scan-welcome-title">Ready to scan</h1>
+        <p class="scan-welcome-lead">Scan an item barcode to view its packing plan.</p>
+        <div class="scan-welcome-steps" aria-label="Scanning instructions">
+          <div><strong>1</strong><span>Point the scanner at the item barcode</span></div>
+          <div><strong>2</strong><span>Pull the trigger</span></div>
+          <div><strong>3</strong><span>View the recommended packout</span></div>
+        </div>
+        <p class="scan-welcome-note">The SKU field is ready for scanning. No screen tap or Enter key required.</p>
+      </section>
       <section class="search-bar" aria-label="Find an item">
         <form id="search-form" class="search-form" autocomplete="off">
           <label for="sku-input">SKU / ISBN</label>
@@ -93,10 +105,10 @@
     <div class="scanner-target" aria-hidden="true"></div>
     <p id="scanner-note">Point your camera at a barcode. Camera permission is required.</p>
   </dialog>
-  <script src="app.js?v=2026.12.28.4" defer></script>
+  <script src="app.js?v=2026.12.28.6" defer></script>
   <script src="feedback.js?v=2026.12.28.3" defer></script>
   <script src="audit.js?v=2026.12.28.1" defer></script>
-  <script src="update-manager.js?v=2026.12.28.5" defer></script>
+  <script src="update-manager.js?v=2026.12.28.6" defer></script>
   <script src="audit-investigation.js?v=2026.12.28.5" defer></script>
 </body>
 </html>
