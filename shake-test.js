@@ -116,7 +116,6 @@
     window.removeEventListener('devicemotion',onMotion);
     peaks=[];gravity=null;
     message.textContent='';
-    if(motionButton)motionButton.style.display='none';
     render();
   }
   function activePackout(){
@@ -158,64 +157,81 @@
     if(peaks.length>=3)nextScan();
   }
 
-  // Sequential Safari flow: motion first, synchronously during swipe release.
-  // After motion permission resolves, camera access can be requested normally.
-  function setWorking(working){
-    activating=working;
-    if(working)slider.setAttribute('aria-busy','true');
-    else slider.removeAttribute('aria-busy');
+  // If iOS rejects a drag-release as user activation, offer a real tap.
+  // This is only shown on failure and makes the next motion prompt reliable.
+  let fallback;
+  function showMotionFallback(){
+    if(!fallback){
+      fallback=document.createElement('button');
+      fallback.type='button';
+      fallback.textContent='Enable motion';
+      fallback.style.cssText='display:block;margin:8px auto;padding:10px 18px;border:1px solid #8daabd;border-radius:9px;background:#fff;color:#214d6d;font:700 14px system-ui';
+      message.after(fallback);
+      fallback.addEventListener('click',()=>{
+        // This handler is itself a trusted tap, so requestPermission happens
+        // synchronously before anything else asynchronous.
+        fallback.style.display='none';
+        activate();
+      });
+    }
+    fallback.style.display='block';
   }
   async function activate(){
     if(enabled||activating)return;
-    setWorking(true);
-    message.textContent='Step 1/2: Requesting motion access…';
-    let motionRequest;
+    activating=true;slider.setAttribute('aria-busy','true');
+    message.textContent='Step 1/3: Checking motion permission…';
+    // Request motion FIRST, synchronously in the trusted slider release.
+    // iOS motion permission needs transient activation. Concurrent camera prompts
+    // can consume/suppress the gesture and obscure the motion failure.
+    let motionPromise;
     try{
-      // Must call requestPermission before the first await: Safari requires
-      // a transient user activation for this API.
-      motionRequest=typeof DeviceMotionEvent==='undefined'
+      motionPromise=typeof DeviceMotionEvent==='undefined'
         ? Promise.resolve('unavailable')
         : typeof DeviceMotionEvent.requestPermission==='function'
           ? DeviceMotionEvent.requestPermission()
           : Promise.resolve('granted');
-    }catch(error){
-      motionRequest=Promise.reject(error);
-    }
+    }catch(error){motionPromise=Promise.reject(error);}
+    let motion='unavailable', cameraOk=false;
     try{
-      let motion;
-      try{motion=await motionRequest;}
+      try{motion=await motionPromise}
       catch(error){
-        message.textContent='Motion permission failed ('+(error?.name||'error')+'). '+(error?.name==='NotAllowedError'?'Safari did not accept the swipe as a direct gesture.':'Slide to retry.');
+        const reason=error?.name==='NotAllowedError'?'Motion permission requires a direct tap.':'Motion request failed: '+(error?.message||'unknown');
+        message.textContent=reason+' Use the Enable motion button below.';
+        showMotionFallback();
         enabled=false;render();return;
       }
       if(motion!=='granted'){
-        message.textContent='Motion '+(motion==='denied'?'permission denied':'unavailable')+'. Rapid scanning remains off.';
+        message.textContent='Motion permission '+(motion==='denied'?'denied':'unavailable')+'. Enable it before camera access.';
+        showMotionFallback();
         enabled=false;render();return;
       }
-      message.textContent='Step 2/2: Motion granted. Requesting camera access…';
+      // No additional motion prompt is expected when a prior grant is reused.
+      message.textContent='Step 2/3: Motion granted. Waiting for camera permission…';
+      // After motion has been granted, request the camera separately.
       if(!navigator.mediaDevices?.getUserMedia){
-        message.textContent='Motion granted; camera unavailable in this browser.';
+        message.textContent='Camera access is not supported in this browser.';
         enabled=false;render();return;
       }
       try{
-        const stream=await navigator.mediaDevices.getUserMedia({
-          video:{facingMode:{ideal:'environment'}},audio:false
-        });
+        const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+        cameraOk=true;
+        message.textContent='Step 3/3: Camera granted. Activating rapid scanning…';
         stream.getTracks().forEach(track=>track.stop());
       }catch(error){
-        message.textContent='Motion granted; camera failed ('+(error?.name||'error')+'). Slide to retry.';
+        message.textContent='Camera request failed ('+(error?.name||'unknown')+'). Allow camera and slide again.';
         enabled=false;render();return;
       }
+      if(!cameraOk){message.textContent='Camera permission was not granted.';enabled=false;render();return;}
       enabled=true;
       armedAt=performance.now()+1200;
       window.addEventListener('devicemotion',onMotion,{passive:true});
       message.textContent='';
       render();
       showInstruction();
-    }finally{
-      setWorking(false);
-      resetThumb();
-    }
+    }catch(err){
+      message.textContent='Rapid scan activation error: '+(err?.name||'Error')+': '+(err?.message||'unknown')+'. Slide to retry.';
+      enabled=false;render();
+    }finally{activating=false;slider.removeAttribute('aria-busy')}
   }
   thumb.addEventListener('pointerdown',e=>{
     if(activating)return;
