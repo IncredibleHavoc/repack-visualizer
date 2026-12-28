@@ -158,6 +158,7 @@
     $('ra-count').textContent=list.length?`${list.length} matching · page ${page+1} of ${pages}`:'No matching records';
     $('ra-prev').disabled=page===0;$('ra-next').disabled=page>=pages-1;
     root.querySelectorAll('[data-row]').forEach(button=>button.addEventListener('click',()=>showDetail(Number(button.dataset.row))));
+    window.dispatchEvent(new CustomEvent('repack:audit-snapshot',{detail:{records,dataset}}));
     if(selected!==null){const r=all.find(x=>x.index===selected);if(r)showDetail(selected);else $('ra-detail').hidden=true;}
   }
   function showDetail(id){const r=enriched().find(x=>x.index===id);if(!r)return;selected=id;
