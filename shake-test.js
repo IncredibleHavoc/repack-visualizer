@@ -1,9 +1,9 @@
-/* Experimental rapid scanning — loaded only by ?shake_test=1.
-   Preserves the standard app's barcode scanner and packout renderer.
+/* Repack mobile Rapid Scanning.
+   Reuses the normal camera scanner and packout renderer.
+   Motion access is opt-in and requested only upon in-track confirmation.
 */
 (() => {
   'use strict';
-  if (new URL(location.href).searchParams.get('shake_test') !== '1') return;
   const $ = id => document.getElementById(id);
   const mobile = matchMedia('(max-width: 600px)');
   // Physical gesture feature is not exposed on Windows kiosk or large screens.
