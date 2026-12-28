@@ -158,7 +158,8 @@
     if(peaks.length>=3)nextScan();
   }
 
-  // Only successful camera activation triggers the motion permission request.
+  // Sequential Safari flow: motion first, synchronously during swipe release.
+  // After motion permission resolves, camera access can be requested normally.
   function setWorking(working){
     activating=working;
     if(working)slider.setAttribute('aria-busy','true');
@@ -167,30 +168,42 @@
   async function activate(){
     if(enabled||activating)return;
     setWorking(true);
-    message.textContent='Step 1/2: Requesting camera permission…';
-    if(!navigator.mediaDevices?.getUserMedia){
-      message.textContent='Camera access is unavailable in this browser.';
-      setWorking(false);resetThumb();return;
+    message.textContent='Step 1/2: Requesting motion access…';
+    let motionRequest;
+    try{
+      // Must call requestPermission before the first await: Safari requires
+      // a transient user activation for this API.
+      motionRequest=typeof DeviceMotionEvent==='undefined'
+        ? Promise.resolve('unavailable')
+        : typeof DeviceMotionEvent.requestPermission==='function'
+          ? DeviceMotionEvent.requestPermission()
+          : Promise.resolve('granted');
+    }catch(error){
+      motionRequest=Promise.reject(error);
     }
     try{
-      const stream=await navigator.mediaDevices.getUserMedia({
-        video:{facingMode:{ideal:'environment'}},audio:false
-      });
-      stream.getTracks().forEach(track=>track.stop());
-      message.textContent='Step 2/2: Camera enabled. Requesting motion access…';
       let motion;
-      try{
-        motion=typeof DeviceMotionEvent==='undefined'
-          ? 'unavailable'
-          : typeof DeviceMotionEvent.requestPermission==='function'
-            ? await DeviceMotionEvent.requestPermission()
-            : 'granted';
-      }catch(error){
-        message.textContent='Camera granted; motion failed ('+(error?.name||'error')+'). '+(error?.name==='NotAllowedError'?'iOS may require a new direct gesture.':'Slide to retry.');
+      try{motion=await motionRequest;}
+      catch(error){
+        message.textContent='Motion permission failed ('+(error?.name||'error')+'). '+(error?.name==='NotAllowedError'?'Safari did not accept the swipe as a direct gesture.':'Slide to retry.');
         enabled=false;render();return;
       }
       if(motion!=='granted'){
-        message.textContent='Camera granted; motion '+(motion==='denied'?'permission denied':'unavailable')+'. Rapid scanning remains off.';
+        message.textContent='Motion '+(motion==='denied'?'permission denied':'unavailable')+'. Rapid scanning remains off.';
+        enabled=false;render();return;
+      }
+      message.textContent='Step 2/2: Motion granted. Requesting camera access…';
+      if(!navigator.mediaDevices?.getUserMedia){
+        message.textContent='Motion granted; camera unavailable in this browser.';
+        enabled=false;render();return;
+      }
+      try{
+        const stream=await navigator.mediaDevices.getUserMedia({
+          video:{facingMode:{ideal:'environment'}},audio:false
+        });
+        stream.getTracks().forEach(track=>track.stop());
+      }catch(error){
+        message.textContent='Motion granted; camera failed ('+(error?.name||'error')+'). Slide to retry.';
         enabled=false;render();return;
       }
       enabled=true;
@@ -199,9 +212,6 @@
       message.textContent='';
       render();
       showInstruction();
-    }catch(error){
-      message.textContent='Camera request failed ('+(error?.name||'error')+'). Slide to retry.';
-      enabled=false;render();
     }finally{
       setWorking(false);
       resetThumb();
