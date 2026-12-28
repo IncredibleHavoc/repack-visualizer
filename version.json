@@ -1,1 +1,1 @@
-{"build":"2026.12.28.6","notes":"Portrait-friendly large scan instructions and SKU input before lookup; compact packout after lookup"}
+{"build":"2026.12.28.7","notes":"Kiosk idle screen: large Scan Item Barcode or Use Keypad headline; show bold scanner-location arrow only on tall desktop portrait viewports"}
