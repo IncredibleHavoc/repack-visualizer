@@ -1,4 +1,4 @@
-/* Audit investigation workspace 0.4: browser-memory-only, no approval or write-back. */
+/* Audit investigation workspace 0.5: browser-memory-only, no approval or write-back. */
 (() => {
 'use strict';
 const root=document.getElementById('audit-section');
@@ -93,6 +93,21 @@ function verify(c,sku){
  for(let i=0;i<areas.length;i++)for(let j=0;j<i;j++)if([0,1,2].every(k=>areas[i].p[k]<areas[j].p[k]+areas[j].ext[k]-0.000001&&areas[j].p[k]<areas[i].p[k]+areas[i].ext[k]-0.000001))throw Error('Overlapping segments');
  return c;
 }
+function reasonFrequency(items) {
+ const map=new Map();
+ for(const r of items) {
+  const raw=String(r.reason||'').trim();
+  let values=[];
+  if(raw.startsWith('['))try{const parsed=JSON.parse(raw);if(Array.isArray(parsed))values=parsed.map(String)}catch{}
+  if(!values.length)values=raw?raw.split(/\s*;\s*/):['(Not provided)'];
+  for(const value of new Set(values.map(x=>x.trim()).filter(Boolean))) {
+   const key=value.toLowerCase();
+   if(!map.has(key))map.set(key,{label:value,count:0});
+   map.get(key).count++;
+  }
+ }
+ return [...map.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
+}
 function frequency(items, field) {
  const groups=new Map();
  for(const r of items){
@@ -111,7 +126,7 @@ function draw(){
  const chosen=selectedGroup&&freq.has(selectedGroup)?selectedGroup:null;
  if(!chosen)selectedGroup=null;
  const visible=chosen?same.filter(r=>pack(r.box,r.qty)===chosen):same;
- const reasons=frequency(visible,'reason'),observations=frequency(visible,'observation');
+ const reasons=reasonFrequency(visible),observations=frequency(visible,'observation');
  const issues=visible.filter(r=>reportedIssue(r.observation)).length;
  const badges=new Set(visible.map(r=>String(r.employee||'').trim()).filter(Boolean));
  const share=same.length?Math.round((visible.length/same.length)*100):0;
@@ -127,11 +142,12 @@ function draw(){
  }
  html.push('<h3>Evidence summary '+(chosen?'— '+esc(chosen):'— All reports')+'</h3>');
  html.push('<p class="rw-muted">Summaries describe only the '+visible.length+' displayed report'+(visible.length===1?'':'s')+'. They do not establish independence, physical feasibility or a verified standard.</p>');
- html.push('<div class="rw-analysis"><div><small>Selected convergence</small><strong>'+visible.length+' of '+same.length+' ('+share+'%)</strong></div><div><small>Most common reason</small><strong>'+esc(reasons[0]?.label||'—')+'</strong><small>'+esc(reasons[0]?.count||0)+' of '+visible.length+' reports</small></div><div><small>Most common observation</small><strong>'+esc(observations[0]?.label||'—')+'</strong><small>'+esc(observations[0]?.count||0)+' of '+visible.length+' reports</small></div></div>');
+ html.push('<div class="rw-analysis"><div><small>Selected convergence</small><strong>'+visible.length+' of '+same.length+' ('+share+'%)</strong></div><div><small>Most selected reason</small><strong>'+esc(reasons[0]?.label||'—')+'</strong><small>'+esc(reasons[0]?.count||0)+' of '+visible.length+' reports</small></div><div><small>Most common observation</small><strong>'+esc(observations[0]?.label||'—')+'</strong><small>'+esc(observations[0]?.count||0)+' of '+visible.length+' reports</small></div></div>');
  html.push('<div class="rw-analysis"><div><small>Reported issues</small><strong>'+issues+' of '+visible.length+'</strong></div><div><small>Distinct badge IDs (as reported)</small><strong>'+badges.size+'</strong></div><div><small>Share of this SKU’s submissions</small><strong>'+share+'%</strong></div></div>');
- html.push('<h3>Reason breakdown</h3>');
+ html.push('<h3>Reason breakdown · individual checkbox selections</h3>');
  for(const x of reasons.slice(0,7))html.push('<div class="rw-frequency"><span>'+esc(x.label)+'</span><strong>'+x.count+' · '+Math.round(x.count/visible.length*100)+'%</strong></div>');
  if(reasons.length>7)html.push('<p class="rw-muted">+'+(reasons.length-7)+' less frequent reasons</p>');
+ html.push('<p class="rw-muted">Each checkbox is counted individually. Percentages are based on displayed submissions and may total more than 100%.</p>');
  html.push('<h3>Employee submissions '+(chosen?'— '+esc(chosen):'— All')+' ('+visible.length+')</h3>');
  for(const r of visible){
   html.push('<div class="rw-item"><div class="rw-flex"><strong>'+esc(pack(r.box,r.qty))+' · '+esc(comparison(r))+'</strong><span class="rw-muted">'+esc(r.created||'Date unavailable')+'</span></div>');
