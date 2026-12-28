@@ -1,1 +1,1 @@
-{"build":"2026.12.28.12","notes":"Test-only shake drawer: compact 46x58 lower-right tab and more recognizable vibrating phone symbol; no motion logic changes"}
+{"build":"2026.12.28.13","notes":"Experimental rapid-scanning gesture slider: camera+motion opt-in; shake launches existing camera scanner; reverse slider disables; animated header status"}
