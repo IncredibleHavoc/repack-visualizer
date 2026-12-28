@@ -382,6 +382,7 @@ function lookup(input){
     const keys=alternate&&alternate!==clean?[clean,alternate]:[clean];
     if(keys.some(key=>(dataset.ambiguous||[]).includes(key))){
       $('viewer').classList.add('hidden');
+      $('packout-main').classList.add('scan-ready');
       notice('This barcode is associated with more than one SKU. Please enter the six-digit SKU.',true);
       return;
     }
@@ -394,12 +395,14 @@ function lookup(input){
   const product=sku?dataset.items[sku]:null;
   if(!product){
     $('viewer').classList.add('hidden');
+    $('packout-main').classList.add('scan-ready');
     notice(`SKU / barcode ${raw||'(blank)'} was not found in the current published packout data.`,true);
     return;
   }
   current=product;viewMode=wmsInfo(product)?'wms':'suggested';
   $('sku-input').value=sku;
   if(viewMode==='wms')boxType=wmsInfo(product).box;updateModeControls();
+  $('packout-main').classList.remove('scan-ready');
   $('viewer').classList.remove('hidden');$('notice').className='notice hidden';showBox(boxType);const url=new URL(location.href);url.searchParams.set('sku',clean);history.replaceState(null,'',url.pathname+url.search)}
 // Hardware barcode scanners may omit the Enter suffix. Recognize rapid bursts
 // of keyboard input, then submit after a short quiet period. Normal manual
