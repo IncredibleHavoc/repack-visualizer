@@ -1,10 +1,10 @@
-/* Audit investigation workspace 0.3: browser-memory-only, no approval or write-back. */
+/* Audit investigation workspace 0.4: browser-memory-only, no approval or write-back. */
 (() => {
 'use strict';
 const root=document.getElementById('audit-section');
 if(!root||root.dataset.investigationInit)return;
 root.dataset.investigationInit='1';
-let records=[],data=null,active=null;
+let records=[],data=null,active=null,selectedGroup=null;
 const candidates=new Map(),boxDims={X:[12,10,8],R:[16,10.75,8.75],Z:[18,12,12]};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pack=(b,q)=>b&&q!==null&&q!==undefined?b+q:'—';
@@ -21,6 +21,15 @@ style.textContent=[
 '#ra-workspace .rw-card,#ra-workspace .rw-item{border:1px solid #cfdee8;border-radius:10px;background:#fafcfd;padding:14px}',
 '#ra-workspace .rw-card small{display:block;color:#5d7587}#ra-workspace .rw-card strong{font-size:25px}',
 '#ra-workspace .rw-item{margin:9px 0;background:#fff;line-height:1.5;overflow-wrap:anywhere}',
+'#ra-workspace .rw-group{font:inherit;text-align:left;width:100%;background:#fff;border:1px solid #c9dbe5;border-radius:9px;padding:13px;cursor:pointer;color:#29495f;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:7px 0}',
+'#ra-workspace .rw-group[aria-pressed=true]{background:#e7f3fa;border:2px solid #2c658c;padding:12px}',
+'#ra-workspace .rw-group:hover{background:#eff7fc}',
+'#ra-workspace .rw-chip{display:inline-block;background:#eef4f8;color:#345a74;font-size:12px;border-radius:10px;padding:3px 7px}',
+'#ra-workspace .rw-analysis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}',
+'#ra-workspace .rw-analysis>div{background:#eef5f9;padding:12px;border-radius:9px;border:1px solid #d5e4eb;min-width:0;overflow-wrap:anywhere}',
+'#ra-workspace .rw-analysis strong{display:block;font-size:16px;line-height:1.35;margin-top:5px}',
+'#ra-workspace .rw-analysis small{color:#59758a}',
+'#ra-workspace .rw-frequency{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #e1eaf0;font-size:13px}',
 '#ra-workspace .rw-flex{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}',
 '#ra-workspace .rw-muted{font-size:13px;color:#596f80;line-height:1.5}',
 '#ra-workspace .rw-warning{padding:12px;border-left:4px solid #c18d42;background:#fff7eb;font-size:14px}',
@@ -29,7 +38,7 @@ style.textContent=[
 '#ra-workspace .rw-error{color:#8a3030;font-size:13px}',
 '#ra-workspace .rw-recipe{background:#fff;padding:11px;font:12px/1.5 monospace;overflow-wrap:anywhere;border:1px solid #d4e0e7;border-radius:7px}',
 '#ra-workspace .rw-btn{background:#285675;color:white;border:0;border-radius:8px;padding:12px 17px;font:700 15px system-ui;cursor:pointer}',
-'@media(max-width:650px){#ra-workspace{width:100%;height:100dvh;max-height:100dvh;border-radius:0}#ra-workspace .rw-inner{max-height:100dvh}#ra-workspace .rw-grid{grid-template-columns:1fr}}'
+'@media(max-width:650px){#ra-workspace{width:100%;height:100dvh;max-height:100dvh;border-radius:0}#ra-workspace .rw-inner{max-height:100dvh}#ra-workspace .rw-grid,#ra-workspace .rw-analysis{grid-template-columns:1fr}}'
 ].join('\n');
 document.head.append(style);
 const dialog=document.createElement('dialog');
@@ -39,7 +48,7 @@ dialog.innerHTML='<div class="rw-inner"><div class="rw-head"><h2 id="rw-title">S
 document.body.append(dialog);
 dialog.querySelector('.rw-x').addEventListener('click',()=>dialog.close());
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
-dialog.addEventListener('close',()=>{active=null});
+dialog.addEventListener('close',()=>{active=null;selectedGroup=null});
 window.addEventListener('repack:audit-snapshot',e=>{
  records=Array.isArray(e.detail?.records)?e.detail.records:[];
  data=e.detail?.dataset||null;
@@ -84,19 +93,47 @@ function verify(c,sku){
  for(let i=0;i<areas.length;i++)for(let j=0;j<i;j++)if([0,1,2].every(k=>areas[i].p[k]<areas[j].p[k]+areas[j].ext[k]-0.000001&&areas[j].p[k]<areas[i].p[k]+areas[i].ext[k]-0.000001))throw Error('Overlapping segments');
  return c;
 }
+function frequency(items, field) {
+ const groups=new Map();
+ for(const r of items){
+  const value=String(r[field]||'').trim()||'(Not provided)';
+  const key=value.toLocaleLowerCase('en-US');
+  if(!groups.has(key))groups.set(key,{label:value,count:0});
+  groups.get(key).count++;
+ }
+ return [...groups.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
+}
 function draw(){
  const row=records.find(r=>r.index===active);if(!row)return;
  const same=records.filter(r=>r.sku===row.sku),freq=new Map();
  for(const r of same){const k=pack(r.box,r.qty);freq.set(k,(freq.get(k)||0)+1)}
  const b=baseline(row.sku,row.box);
+ const chosen=selectedGroup&&freq.has(selectedGroup)?selectedGroup:null;
+ if(!chosen)selectedGroup=null;
+ const visible=chosen?same.filter(r=>pack(r.box,r.qty)===chosen):same;
+ const reasons=frequency(visible,'reason'),observations=frequency(visible,'observation');
+ const issues=visible.filter(r=>reportedIssue(r.observation)).length;
+ const badges=new Set(visible.map(r=>String(r.employee||'').trim()).filter(Boolean));
+ const share=same.length?Math.round((visible.length/same.length)*100):0;
  dialog.querySelector('#rw-title').textContent='SKU '+row.sku+' · Investigation';
  const html=[];
  html.push('<div class="rw-grid"><div class="rw-card"><small>WMS</small><strong>'+esc(pack(b.wmsBox,b.wmsQty))+'</strong></div><div class="rw-card"><small>Suggested ('+esc(row.box)+')</small><strong>'+esc(pack(row.box,b.suggested))+'</strong></div><div class="rw-card"><small>Imported reports</small><strong>'+same.length+'</strong></div></div>');
  html.push('<h3>Evidence convergence</h3>');
- for(const [key,count] of [...freq].sort((a,b)=>b[1]-a[1]))html.push('<div class="rw-item rw-flex"><strong>'+esc(key)+'</strong><span>'+count+' report'+(count===1?'':'s')+'</span></div>');
- html.push('<p class="rw-muted">Convergence is an indicator only. Employee reports never automatically approve a packing standard.</p>');
- html.push('<h3>All imported submissions for this SKU</h3>');
- for(const r of same){
+ html.push('<p class="rw-muted">Select a reported box and quantity to filter the evidence below, or select All. Frequency is an indicator, never automatic verification.</p>');
+ html.push('<button type="button" class="rw-group" data-rw-group="" aria-pressed="'+(selectedGroup===null)+'"><strong>All box / qty reports</strong><span class="rw-chip">'+same.length+' · 100%</span></button>');
+ for(const [key,count] of [...freq].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))) {
+  const percent=Math.round(count/same.length*100);
+  html.push('<button type="button" class="rw-group" data-rw-group="'+esc(key)+'" aria-pressed="'+(selectedGroup===key)+'"><strong>'+esc(key)+'</strong><span class="rw-chip">'+count+' reports · '+percent+'%</span></button>');
+ }
+ html.push('<h3>Evidence summary '+(chosen?'— '+esc(chosen):'— All reports')+'</h3>');
+ html.push('<p class="rw-muted">Summaries describe only the '+visible.length+' displayed report'+(visible.length===1?'':'s')+'. They do not establish independence, physical feasibility or a verified standard.</p>');
+ html.push('<div class="rw-analysis"><div><small>Selected convergence</small><strong>'+visible.length+' of '+same.length+' ('+share+'%)</strong></div><div><small>Most common reason</small><strong>'+esc(reasons[0]?.label||'—')+'</strong><small>'+esc(reasons[0]?.count||0)+' of '+visible.length+' reports</small></div><div><small>Most common observation</small><strong>'+esc(observations[0]?.label||'—')+'</strong><small>'+esc(observations[0]?.count||0)+' of '+visible.length+' reports</small></div></div>');
+ html.push('<div class="rw-analysis"><div><small>Reported issues</small><strong>'+issues+' of '+visible.length+'</strong></div><div><small>Distinct badge IDs (as reported)</small><strong>'+badges.size+'</strong></div><div><small>Share of this SKU’s submissions</small><strong>'+share+'%</strong></div></div>');
+ html.push('<h3>Reason breakdown</h3>');
+ for(const x of reasons.slice(0,7))html.push('<div class="rw-frequency"><span>'+esc(x.label)+'</span><strong>'+x.count+' · '+Math.round(x.count/visible.length*100)+'%</strong></div>');
+ if(reasons.length>7)html.push('<p class="rw-muted">+'+(reasons.length-7)+' less frequent reasons</p>');
+ html.push('<h3>Employee submissions '+(chosen?'— '+esc(chosen):'— All')+' ('+visible.length+')</h3>');
+ for(const r of visible){
   html.push('<div class="rw-item"><div class="rw-flex"><strong>'+esc(pack(r.box,r.qty))+' · '+esc(comparison(r))+'</strong><span class="rw-muted">'+esc(r.created||'Date unavailable')+'</span></div>');
   html.push('<div>'+esc(r.observation||'No observation')+'</div>');
   if(r.reason)html.push('<div class="rw-muted">Reason: '+esc(r.reason)+'</div>');
@@ -114,6 +151,10 @@ function draw(){
  }
  html.push('</div><h3>Supervisor packing standard</h3><div class="rw-warning"><strong>Read-only investigation.</strong> The supervisor must physically verify and approve a WMS, Suggested, or Decision Qty plan before it becomes a local packing instruction. No SharePoint update or override publication occurs here. ICS retains official WMS authority.</div><p style="text-align:right"><button type="button" class="rw-btn" id="rw-return">Back to queue</button></p>');
  const target=dialog.querySelector('#rw-content');target.innerHTML=html.join('');
+ for(const button of target.querySelectorAll('[data-rw-group]'))button.addEventListener('click',()=>{
+  selectedGroup=button.dataset.rwGroup||null;
+  draw();
+ });
  target.querySelector('#rw-return').addEventListener('click',()=>dialog.close());
  target.querySelector('#rw-upload').addEventListener('change',async e=>{
   const file=e.target.files?.[0];if(!file)return;
@@ -130,7 +171,7 @@ root.addEventListener('click',e=>{
  const btn=e.target.closest?.('button[data-row]');
  if(!btn||!root.contains(btn))return;
  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
- active=Number(btn.dataset.row);
+ active=Number(btn.dataset.row);selectedGroup=null;
  if(!records.some(r=>r.index===active))return;
  draw();if(!dialog.open)dialog.showModal();
 },true);
