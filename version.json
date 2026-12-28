@@ -1,1 +1,1 @@
-{"build":"2026.12.28.17","notes":"Rapid scanning experimental single-swipe permission requests: camera call then motion call without awaiting; no secondary button"}
+{"build":"2026.12.28.18","notes":"Experiment: camera access completes before triggering motion permission; single swipe, no extra button"}
