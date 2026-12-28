@@ -108,13 +108,13 @@
   <script src="app.js?v=2026.12.28.11" defer></script>
   <script src="feedback.js?v=2026.12.28.3" defer></script>
   <script src="audit.js?v=2026.12.28.1" defer></script>
-  <script src="update-manager.js?v=2026.12.28.20" defer></script>
+  <script src="update-manager.js?v=2026.12.28.21" defer></script>
   <script src="audit-investigation.js?v=2026.12.28.5" defer></script>
   <script>
     // Test-only feature flag: normal Repack sessions do not load motion code.
     if (new URLSearchParams(location.search).get('shake_test') === '1') {
       const motionScript = document.createElement('script');
-      motionScript.src = 'shake-test.js?v=2026.12.28.20';
+      motionScript.src = 'shake-test.js?v=2026.12.28.21';
       document.head.appendChild(motionScript);
     }
   </script>
