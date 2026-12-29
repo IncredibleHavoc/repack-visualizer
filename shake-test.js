@@ -5,9 +5,18 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const mobile = matchMedia('(max-width: 600px)');
-  // Physical gesture feature is not exposed on Windows kiosk or large screens.
-  if (!mobile.matches) return;
+  // Enable on mobile devices, including iPadOS's desktop-class Safari UA.
+  // Never expose the gesture on the Windows touchscreen kiosk.
+  const phoneWidth = matchMedia('(max-width: 600px)').matches;
+  const ua = navigator.userAgent || '';
+  const os = navigator.userAgentData?.platform || navigator.platform || '';
+  const isWindows = /Windows|Win32|Win64|WinCE/i.test(os) || /Windows NT/i.test(ua);
+  const mobileOS = /Android|iPad|iPhone|iPod/i.test(ua)
+    || (/MacIntel|Macintosh/i.test(os) && navigator.maxTouchPoints > 1);
+  const eligible = !isWindows && (mobileOS || (phoneWidth && navigator.maxTouchPoints > 0));
+  if (!eligible) return;
+  document.documentElement.classList.add('repack-mobile-device');
+  if (!phoneWidth) document.documentElement.classList.add('repack-tablet');
 
   const onIcon = `<svg viewBox="0 0 40 44" fill="none" aria-hidden="true"><rect x="13" y="5" width="14" height="34" rx="4" stroke="currentColor" stroke-width="2.6"/><path d="M18 35h4M9 12 4 17 9 22 4 27 9 32M31 12 36 17 31 22 36 27 31 32" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const offIcon = onIcon.replace('</svg>', '<path d="M5 5 35 39" stroke="#b95454" stroke-width="3.3" stroke-linecap="round"/></svg>');
@@ -42,7 +51,10 @@
     #rapid-toast .rapid-toast-text{background:white;color:#193b55;padding:15px 22px;border-radius:12px;font:750 18px/1.4 system-ui;max-width:90vw;box-shadow:0 8px 24px #0018}
     #packout-main:not(.scan-ready) #rapid-slider{margin:8px 0 8px;height:60px}
     #packout-main:not(.scan-ready) #rapid-slider .rapid-thumb{width:52px}
-    @media(max-width:600px){.site-header{gap:8px} #rapid-indicator{display:flex}}
+    html.repack-mobile-device .site-header{gap:8px}
+    html.repack-mobile-device #rapid-indicator{display:flex}
+    html.repack-tablet #rapid-slider{width:min(100%,650px);margin-left:auto;margin-right:auto}
+    html.repack-tablet #rapid-message{max-width:650px;margin-left:auto;margin-right:auto}
     @media(prefers-reduced-motion:reduce){#rapid-slider .rapid-thumb{transition:none}}
   `;
   document.head.append(css);
