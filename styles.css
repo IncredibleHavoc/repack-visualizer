@@ -382,3 +382,22 @@ html.repack-mobile-device #packout-main.scan-ready .scan-button svg{
    margin:0;color:#214b67;filter:none;
  }
 }
+
+/* 2026.12.28.30 — screenshot-verified physical scanner arrow target.
+   Curves from the left edge of the sign to the bottom-left VIEWPORT edge
+   (above Windows taskbar), instead of ending in the floating callout area. */
+@media (orientation:portrait) and (min-width:601px) and (min-height:1000px){
+ html.repack-windows:not(.repack-mobile-device) #packout-main.scan-ready .scan-location-callout{
+   position:fixed;left:0;bottom:0;width:min(520px,80vw);height:365px;
+   display:block!important;transform:none;pointer-events:none;
+ }
+ html.repack-windows:not(.repack-mobile-device) .kiosk-scan-sign{
+   position:relative;z-index:1;width:max-content;
+   margin:0 0 0 clamp(120px,15vw,155px);
+ }
+ html.repack-windows:not(.repack-mobile-device) .kiosk-corner-arrow{
+   position:absolute;left:0;bottom:0;
+   width:250px;height:300px;display:block;margin:0;
+   color:#214b67;filter:none;
+ }
+}
