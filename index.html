@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="description" content="Repack packout visualization. Search a SKU or scan a barcode to view the packing plan.">
   <title>Repack | Packout · Feedback · Audit</title>
-  <link rel="stylesheet" href="styles.css?v=2026.12.28.30">
+  <link rel="stylesheet" href="styles.css?v=2026.12.28.31">
   <link rel="stylesheet" href="feedback.css?v=2026.12.27.1">
 </head>
 <body>
@@ -35,7 +35,7 @@
             <svg class="kiosk-scanner-icon" viewBox="0 0 64 64" fill="none" focusable="false" aria-hidden="true"><path d="M15 13h30c5 0 8 3 8 8v10c0 5-3 8-8 8H26l-5 15H10l7-26-4-4V18c0-3 1-5 2-5Z" stroke="currentColor" stroke-width="4.4" stroke-linejoin="round"/><path d="M28 40h-6M56 18l5-3M56 27h7M55 35l6 4" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
             <span>Scan Item Here<span class="kiosk-scan-subtitle">Below Screen</span></span>
           </div>
-          <svg class="kiosk-corner-arrow" viewBox="0 0 250 330" fill="none" aria-hidden="true" focusable="false"><path d="M190 17 C111 9 48 54 48 168 L48 285" stroke="currentColor" stroke-width="15" stroke-linecap="round"/><path d="M15 280 L48 326 L81 280" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="kiosk-corner-arrow" viewBox="0 0 250 330" fill="none" aria-hidden="true" focusable="false"><path d="M190 17 C111 9 48 54 48 168 L48 326 M15 280 L48 326 L81 280" stroke="currentColor" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
       </section>
       <section class="search-bar" aria-label="Find an item">
@@ -97,7 +97,7 @@
       <div style="overflow-x:auto"><table class="repack-audit-table"><thead><tr><th>Submitted</th><th>SKU</th><th>WMS</th><th>Suggested</th><th>Actual</th><th>Status</th></tr></thead><tbody><tr><td colspan="6" class="repack-muted">No authenticated data source is connected.</td></tr></tbody></table></div>
       <p class="repack-muted" id="audit-message" role="status">Future states: Pending → Investigating → Verified / Rejected → Incorporated (separate controlled process).</p></div>
     </section>
-    <footer class="page-footer">REPACK · PACKOUT / FEEDBACK / AUDIT · <span id="repack-footer-version">v2026.12.28.30</span></footer>
+    <footer class="page-footer">REPACK · PACKOUT / FEEDBACK / AUDIT · <span id="repack-footer-version">v2026.12.28.31</span></footer>
   </div>
   <dialog id="scanner-modal" aria-label="Scan product barcode">
     <div class="scanner-head"><strong>Scan barcode</strong><button type="button" id="scanner-close" aria-label="Close barcode scanner">×</button></div>
@@ -105,11 +105,11 @@
     <div class="scanner-target" aria-hidden="true"></div>
     <p id="scanner-note">Point your camera at a barcode. Camera permission is required.</p>
   </dialog>
-  <script src="app.js?v=2026.12.28.30" defer></script>
+  <script src="app.js?v=2026.12.28.31" defer></script>
   <script src="feedback.js?v=2026.12.28.3" defer></script>
   <script src="audit.js?v=2026.12.28.1" defer></script>
-  <script src="update-manager.js?v=2026.12.28.30" defer></script>
+  <script src="update-manager.js?v=2026.12.28.31" defer></script>
   <script src="audit-investigation.js?v=2026.12.28.5" defer></script>
-  <script src="shake-test.js?v=2026.12.28.30" defer></script>
+  <script src="shake-test.js?v=2026.12.28.31" defer></script>
 </body>
 </html>
