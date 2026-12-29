@@ -184,3 +184,59 @@ html.repack-tablet #packout-main.scan-ready .notice{
 }
 html.repack-tablet #packout-main.scan-ready .scan-location-callout{display:none!important}
 html.repack-tablet .page-footer{padding:18px 0 26px}
+
+/* v2026.12.28.26: Windows portrait kiosk scan-ready refinement.
+   Deliberately scoped to Windows+portrait. Mobile/tablet layouts unaffected. */
+@media (orientation:portrait) and (min-width:500px) and (min-height:800px){
+ html.repack-windows .app-shell{max-width:100%;padding:0 clamp(20px,3vw,52px)}
+ html.repack-windows .site-header{height:clamp(72px,7.5vh,105px)}
+ html.repack-windows .brand{font-size:clamp(19px,2.45vw,30px);gap:14px}
+ html.repack-windows .brand-mark{width:clamp(40px,4vw,54px);height:clamp(40px,4vw,54px);font-size:clamp(27px,3vw,35px)}
+ html.repack-windows .header-right{font-size:clamp(10px,1.1vw,14px)}
+ html.repack-windows .repack-nav{padding:clamp(10px,1.5vh,20px) 0}
+ html.repack-windows .repack-nav .repack-tab{min-height:clamp(54px,5.5vh,76px);font-size:clamp(17px,1.85vw,23px)}
+ html.repack-windows #packout-main.scan-ready .scan-welcome{padding:clamp(68px,10vh,172px) 10px 0}
+ html.repack-windows #packout-main.scan-ready .scan-welcome-eyebrow{margin:0 0 25px;font-size:clamp(17px,1.9vw,25px)}
+ html.repack-windows #packout-main.scan-ready .scan-welcome h1{
+   max-width:980px;font-size:clamp(43px,6.1vw,82px);line-height:1.11;letter-spacing:-.032em
+ }
+ html.repack-windows #packout-main.scan-ready .scan-welcome h1 span{
+   display:block;margin-top:18px;font-size:clamp(25px,3.1vw,41px);
+   font-weight:500;line-height:1.25;letter-spacing:0;color:#526f83
+ }
+ html.repack-windows #packout-main.scan-ready .search-bar{
+   width:min(100%,850px);display:grid;grid-template-columns:minmax(0,1fr) auto;
+   gap:14px;align-items:end;margin:clamp(55px,7vh,110px) auto 12px
+ }
+ html.repack-windows #packout-main.scan-ready .search-form{
+   display:grid;grid-template-columns:minmax(0,1fr) minmax(155px,225px);
+   min-width:0;align-items:end;gap:14px
+ }
+ html.repack-windows #packout-main.scan-ready .search-form label{
+   display:block;grid-column:1/-1;min-width:0;padding:0;
+   font-size:clamp(18px,2vw,25px);font-weight:800;line-height:1.2
+ }
+ html.repack-windows #packout-main.scan-ready #sku-input{
+   width:100%;min-width:0;height:clamp(74px,7vh,94px);
+   font-size:clamp(24px,3vw,37px);padding:12px 18px;
+   border:2px solid #8ba9ba;border-radius:12px
+ }
+ html.repack-windows #packout-main.scan-ready .primary-button{
+   height:clamp(74px,7vh,94px);border-radius:12px;
+   font-size:clamp(18px,1.85vw,24px);padding:0 10px
+ }
+ html.repack-windows #packout-main.scan-ready .scan-button{
+   height:clamp(74px,7vh,94px);border-radius:12px;
+   font-size:clamp(15px,1.65vw,21px);padding:0 16px;align-self:end
+ }
+ html.repack-windows #packout-main.scan-ready .notice{
+   width:min(100%,850px);margin:10px auto;
+   background:transparent;border:0;color:#637f90;
+   font-size:clamp(15px,1.65vw,21px)
+ }
+ html.repack-windows #packout-main.scan-ready .scan-location-callout{
+   left:clamp(8px,2vw,30px);bottom:clamp(23px,5vh,85px);
+   transform:scale(clamp(.77,calc(100vw / 1100),1.04));transform-origin:left bottom
+ }
+ html.repack-windows #packout-main.scan-ready{min-height:calc(100dvh - 250px)}
+}
