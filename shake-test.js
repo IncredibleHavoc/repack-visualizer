@@ -24,7 +24,7 @@
   css.textContent = `
     #rapid-slider{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;height:64px;border:2px solid #8daabd;border-radius:31px;background:#d9e4ec;margin:14px 0 10px;overflow:hidden;box-shadow:inset 0 1px 4px #193b4d16;display:flex;align-items:center;justify-content:center;color:#1a405c;font:650 13px system-ui;z-index:1}
     #rapid-slider[aria-busy="true"] .rapid-confirm{opacity:.72;cursor:wait}
-    #rapid-slider .rapid-label{pointer-events:none;text-align:center;padding:0 52px;font-size:clamp(15px,3.9vw,17px);font-weight:750;line-height:1.16;max-width:100%;text-wrap:balance}
+    #rapid-slider .rapid-label{pointer-events:none;text-align:center;padding:0 52px;font-size:18px;font-weight:750;line-height:1.16;max-width:100%;text-wrap:balance}
     #rapid-slider.rapid-pending{background:#dcebf4;border-color:#527c9b}
     #rapid-slider.rapid-pending .rapid-label,#rapid-slider.rapid-pending .rapid-goal{visibility:hidden}
     #rapid-slider .rapid-confirm{display:none;position:absolute;left:8px;right:65px;top:6px;bottom:6px;z-index:4;border:0;border-radius:23px;background:#214d6d;color:#fff;font:800 clamp(15px,4vw,18px)/1 system-ui;letter-spacing:.01em;cursor:pointer;box-shadow:0 2px 6px #112d4960;touch-action:manipulation}
