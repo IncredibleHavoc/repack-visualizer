@@ -373,7 +373,7 @@ function focusSkuField(){
   if($('packout-main').hidden || document.hidden)return;
   // Phones: viewing the result must not raise the on-screen keypad.
   // Preserve initial input behavior and uninterrupted Windows wedge scanning.
-  if(window.matchMedia('(max-width: 600px)').matches && !$('viewer').classList.contains('hidden')){
+  if((window.matchMedia('(max-width: 600px)').matches || document.documentElement.classList.contains('repack-mobile-device')) && !$('viewer').classList.contains('hidden')){
     if(document.activeElement===input)input.blur();
     return;
   }
