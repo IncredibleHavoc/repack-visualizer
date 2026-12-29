@@ -1,1 +1,1 @@
-{"build":"2026.12.28.30","notes":"Kiosk arrow now curves from the scanner sign to the actual bottom-left viewport edge, following the supplied annotated screenshot; all other layouts unchanged"}
+{"build":"2026.12.28.31","notes":"Fine-tune kiosk arrow: tip raised by 1vh, uninterrupted shaft-to-head connection, sign lowered to align with arrow tail; no other interface changes"}
