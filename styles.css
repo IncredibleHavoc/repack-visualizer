@@ -122,3 +122,65 @@
  #packout-main.scan-ready .scan-welcome{padding-top:36px}
  .page-footer{padding:15px 0 20px;font-size:9px;letter-spacing:.1em}
 }
+
+
+/* v2026.12.28.25 — tablet scan-ready layout. Only mobile OS touch tablets
+   receive the class; desktop and Windows kiosk presentation stays intact. */
+html.repack-tablet .app-shell{padding:0 clamp(18px,3vw,34px)}
+html.repack-tablet .site-header{height:66px}
+html.repack-tablet .header-right{display:none}
+html.repack-tablet .repack-nav{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;padding:12px 0;flex-wrap:nowrap
+}
+html.repack-tablet .repack-tab{
+  min-width:0;min-height:46px;padding:12px 6px;
+  font-size:15px;border-radius:9px;text-align:center
+}
+html.repack-tablet #packout-main.scan-ready .scan-welcome{
+  padding:clamp(30px,5vh,64px) 8px 0
+}
+html.repack-tablet #packout-main.scan-ready .scan-welcome-eyebrow{display:none}
+html.repack-tablet #packout-main.scan-ready .mobile-scan-icon{
+  display:grid;place-items:center;height:80px;margin-bottom:20px;color:#284d6b
+}
+html.repack-tablet #packout-main.scan-ready .scan-welcome h1{
+  font-size:clamp(34px,4.7vw,52px);line-height:1.17;
+  font-weight:850;max-width:750px
+}
+html.repack-tablet #packout-main.scan-ready .scan-welcome h1 span{
+  display:block;margin-top:12px;font-size:clamp(18px,2.3vw,23px);
+  font-weight:450;letter-spacing:0;line-height:1.45;color:#547084
+}
+html.repack-tablet #packout-main.scan-ready .search-bar{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;width:min(100%,650px);margin:35px auto 0;align-items:stretch
+}
+html.repack-tablet #packout-main.scan-ready .search-form{display:contents}
+html.repack-tablet #packout-main.scan-ready .search-form label{
+  display:block;grid-column:1/-1;font-size:14px;
+  padding:0;margin:0;font-weight:750;letter-spacing:.04em
+}
+html.repack-tablet .sku-label-old{display:none}
+html.repack-tablet .sku-label-mobile{display:inline}
+html.repack-tablet #packout-main.scan-ready #sku-input{
+  display:block;grid-column:1/-1;min-width:0;width:100%;
+  height:60px;font-size:19px;padding:12px 15px;border-radius:9px
+}
+html.repack-tablet #packout-main.scan-ready .primary-button{
+  grid-column:1;height:54px;font-size:16px;border-radius:9px;padding:0 10px
+}
+html.repack-tablet #packout-main.scan-ready .scan-button{
+  grid-column:2;display:flex;height:54px;font-size:16px;border-radius:9px;
+  padding:0 10px;gap:9px
+}
+html.repack-tablet #packout-main.scan-ready .scan-button .scan-button-text{display:none}
+html.repack-tablet #packout-main.scan-ready .scan-button .scan-button-mobile{
+  display:inline;font-size:16px
+}
+html.repack-tablet #packout-main.scan-ready .notice{
+  width:min(100%,650px);margin:10px auto 0;
+  text-align:center;background:transparent;border:0;color:#668294
+}
+html.repack-tablet #packout-main.scan-ready .scan-location-callout{display:none!important}
+html.repack-tablet .page-footer{padding:18px 0 26px}
