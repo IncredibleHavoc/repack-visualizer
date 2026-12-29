@@ -240,3 +240,26 @@ html.repack-tablet .page-footer{padding:18px 0 26px}
  }
  html.repack-windows #packout-main.scan-ready{min-height:calc(100dvh - 250px)}
 }
+
+/* 2026.12.28.27 — Option B accessibility typography for mobile phones and tablets.
+   Preserve existing control heights and desktop/Windows kiosk styling. */
+html.repack-mobile-device .repack-nav .repack-tab{
+  font-size:18px;
+  font-weight:750;
+}
+html.repack-mobile-device #packout-main.scan-ready .primary-button,
+html.repack-mobile-device #packout-main.scan-ready .scan-button,
+html.repack-mobile-device #packout-main.scan-ready .scan-button .scan-button-mobile{
+  font-size:20px;
+  font-weight:750;
+}
+html.repack-mobile-device #packout-main.scan-ready .scan-button svg{
+  width:23px;height:23px;flex:none;
+}
+/* On very narrow phones, avoid clipped Camera Scan lettering. */
+@media(max-width:360px){
+ html.repack-mobile-device #packout-main.scan-ready .primary-button,
+ html.repack-mobile-device #packout-main.scan-ready .scan-button,
+ html.repack-mobile-device #packout-main.scan-ready .scan-button .scan-button-mobile{font-size:17px}
+ html.repack-mobile-device #packout-main.scan-ready .scan-button{gap:4px;padding-left:4px;padding-right:4px}
+}
