@@ -401,3 +401,15 @@ html.repack-mobile-device #packout-main.scan-ready .scan-button svg{
    color:#214b67;filter:none;
  }
 }
+
+/* 2026.12.28.31 — precise kiosk arrow adjustment only:
+   endpoint rises by 1% viewport height, seamless connected arrowhead,
+   scanner sign lowered into alignment with arrow-tail centerline. */
+@media (orientation:portrait) and (min-width:601px) and (min-height:1000px){
+ html.repack-windows:not(.repack-mobile-device) .kiosk-corner-arrow{
+   bottom:1vh;
+ }
+ html.repack-windows:not(.repack-mobile-device) .kiosk-scan-sign{
+   margin-top:clamp(14px,2vh,28px);
+ }
+}
