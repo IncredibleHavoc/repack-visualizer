@@ -363,3 +363,22 @@ html.repack-mobile-device #packout-main.scan-ready .scan-button svg{
 @media (orientation:portrait) and (min-width:601px) and (max-height:999px){
  html.repack-windows:not(.repack-mobile-device) #packout-main.scan-ready .scan-location-callout{display:none!important}
 }
+
+/* 2026.12.28.29 — replace curved arrow with a clean, straight diagonal pointing
+   to the physical lower-left screen corner; unchanged icon and signage. */
+@media (orientation:portrait) and (min-width:601px) and (min-height:1000px){
+ html.repack-windows:not(.repack-mobile-device) #packout-main.scan-ready .scan-location-callout{
+   left:14px;bottom:clamp(40px,6vh,85px);
+   width:min(520px,70vw);height:235px;
+   align-items:flex-start;
+ }
+ html.repack-windows:not(.repack-mobile-device) .kiosk-scan-sign{
+   margin-left:clamp(100px,13vw,185px);
+ }
+ html.repack-windows:not(.repack-mobile-device) .kiosk-corner-arrow{
+   position:absolute;left:0;bottom:0;
+   display:block;width:clamp(208px,24vw,265px);
+   height:clamp(155px,18vw,195px);
+   margin:0;color:#214b67;filter:none;
+ }
+}
