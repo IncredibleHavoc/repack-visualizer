@@ -1,1 +1,1 @@
-{"build":"2026.12.28.27","notes":"Mobile Option B typography: 18px navigation, 20px scan action labels, 18px rapid slider; slightly larger existing Camera Scan icon; control dimensions and Windows kiosk unchanged"}
+{"build":"2026.12.28.28","notes":"Consistent desktop and Windows kiosk scan-ready layout; centered navigation; removes decorative packing visualizer status and non-mobile camera button; refined portrait physical-scanner sign and arrow; mobile unchanged"}
